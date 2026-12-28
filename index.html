@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FirstIndex" />
+  <meta name="theme-color" content="#000000" />
+  <title>FirstIndex — Minimalist Investing</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0e0e11;
+      --surface-2: #17171b;
+      --surface-3: #222228;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f5f5f7;
+      --muted: #98989f;
+      --accent: #10b981;
+      --accent-soft: rgba(16, 185, 129, 0.14);
+      --blue: #3b82f6;
+      --blue-soft: rgba(59, 130, 246, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --amber: #f59e0b;
+      --danger: #ef4444;
+      --radius: 16px;
+      --glass: rgba(0, 0, 0, 0.78);
+    }
+    [data-theme="light"] {
+      --bg: #f2f2f7;
+      --surface: #ffffff;
+      --surface-2: #f5f5f9;
+      --surface-3: #e8e8ed;
+      --border: rgba(0, 0, 0, 0.08);
+      --text: #1c1c1e;
+      --muted: #6c6c70;
+      --accent: #059669;
+      --accent-soft: rgba(5, 150, 105, 0.11);
+      --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.1);
+      --purple: #7e22ce;
+      --purple-soft: rgba(126, 34, 206, 0.1);
+      --glass: rgba(242, 242, 247, 0.84);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky iOS Translucent Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--glass);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+    }
+    .header-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.025em;
+    }
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .theme-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .app {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px 16px calc(104px + env(safe-area-inset-bottom));
+    }
+
+    /* Progress Card */
+    .progress-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      margin-bottom: 9px;
+    }
+    .progress-track {
+      height: 7px;
+      background: var(--surface-3);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 1.04rem;
+      font-weight: 680;
+      margin-bottom: 3px;
+      letter-spacing: -0.015em;
+    }
+    .card h3 {
+      font-size: 0.94rem;
+      font-weight: 640;
+      margin-bottom: 4px;
+    }
+    .muted { color: var(--muted); font-size: 0.87rem; }
+    .small { font-size: 0.8rem; line-height: 1.45; }
+
+    /* Step rows */
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .check {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--surface-3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #000;
+      transition: all 0.16s ease;
+    }
+    .step.done .check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .step.done .step-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .step-body {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Segmented Controls & Filter Pills */
+    .seg {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 3px;
+      gap: 2px;
+      margin-bottom: 12px;
+    }
+    .seg button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.81rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.28);
+    }
+
+    .pills {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .pills::-webkit-scrollbar { display: none; }
+    .pill {
+      white-space: nowrap;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 10px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .mini-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px;
+    }
+    .etf-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .etf-er {
+      font-size: 0.74rem;
+      font-weight: 650;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      background: var(--surface-3);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .badge.blue { background: var(--blue-soft); color: var(--blue); }
+    .badge.purple { background: var(--purple-soft); color: var(--purple); }
+
+    /* Form Controls */
+    .control { margin-bottom: 14px; }
+    .control label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 550;
+      margin-bottom: 7px;
+    }
+    .val { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 680; }
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 16px; /* Prevents iOS Safari auto-zoom */
+    }
+    input:focus, select:focus { outline: 1.5px solid var(--accent); }
+
+    /* Buttons */
+    .btn {
+      background: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 16px;
+      font-size: 0.87rem;
+      font-weight: 680;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      font-size: 0.82rem;
+    }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); }
+    .stat-value { font-size: 1.12rem; font-weight: 720; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .stat-value.accent { color: var(--accent); }
+
+    .callout {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.81rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .callout strong { color: var(--text); }
+
+    /* Expense Rows */
+    .exp-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 0.9fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    @media (max-width: 560px) {
+      .stats { grid-template-columns: 1fr; }
+      .exp-row { grid-template-columns: 1fr 1fr; }
+      .exp-row .btn.danger { grid-column: span 2; }
+    }
+
+    /* Allocation Bar */
+    .bar {
+      display: flex;
+      height: 11px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--surface-3);
+      margin: 10px 0 8px;
+    }
+    .bar-seg { height: 100%; transition: width 0.25s ease; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+
+    /* iOS Glass Bottom Tab Bar */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--glass);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .nav-inner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      width: 100%;
+      max-width: 820px;
+      gap: 4px;
+    }
+    nav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    nav button svg { width: 21px; height: 21px; stroke-width: 1.9; }
+    nav button.active { color: var(--accent); }
+
+    .disclaimer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.73rem;
+      margin-top: 18px;
+      padding: 0 8px;
+    }
+
+    .hidden { display: none !important; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .chart-box { position: relative; height: 245px; width: 100%; margin: 12px 0; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
+    .manifesto {
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      font-size: 0.86rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>FirstIndex</span>
+      </div>
+      <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">Light</button>
+    </div>
+  </header>
+
+  <div class="app">
+    <!-- TAB 1: ROADMAP -->
+    <section id="tab-roadmap">
+      <div class="progress-wrap">
+        <div class="progress-top">
+          <strong>Getting Started Roadmap</strong>
+          <span id="progressLabel" class="muted">0 / 4 complete</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="card step" id="step-1">
+        <div class="step-header" onclick="toggleStep(1)">
+          <div class="check" id="check-1"></div>
+          <div>
+            <h2 class="step-title">1. Open a brokerage account</h2>
+            <p class="muted">Pick a low-cost, zero-commission brokerage and account type.</p>
+          </div>
+        </div>
+        <div class="step-body">
+          <div class="seg" id="acctSeg">
+            <button class="active" onclick="setAcctType('roth')">Roth IRA</button>
+            <button onclick="setAcctType('taxable')">Individual Brokerage</button>
+          </div>
+          <p class="muted small" id="acctDesc" style="margin-bottom:12px;"></p>
+
+          <div class="grid-3">
+            <div class="mini-card">
+              <span class="badge">Best Overall</span>
+              <h3>Fidelity</h3>
+              <p class="muted small">$0 commissions, fractional shares from $1, clean auto-investing, strong support.</p>
+            </div>
+            <div class="mini-card">
+              <span class="badge blue">Long-Term</span>
+              <h3>Charles Schwab</h3>
+              <p class="muted small">Trusted, great web tools, $0 ETF trades, low-cost mutual funds, strong checking.</p>
+            </div>
+            <div class="mini-card">
+              <span class="badge purple">Simplest App</span>
+              <h3>Robinhood</h3>
+              <p class="muted small">Fastest mobile UI, instant deposits, easy recurring buys for VOO, VTI, QQQ, VGT, and IGM.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="card step" id="step-2">
+        <div class="step-header" onclick="toggleStep(2)">
+          <div class="check" id="check-2"></div>
+          <div>
+            <h2 class="step-title">2. Deposit money from your bank</h2>
+            <p class="muted">Link your checking account via ACH and automate transfers after payday.</p>
+          </div>
+        </div>
+        <div class="step-body">
+          <div class="grid-2">
+            <div class="mini-card">
+              <h3>Pay Yourself First</h3>
+              <p class="muted small">Automate a fixed transfer every week or month. Consistency beats waiting for extra cash at month-end.</p>
+            </div>
+            <div class="mini-card">
+              <h3>Cash ≠ Invested</h3>
+              <p class="muted small">Deposited money sits in cash until you actually place an order to buy an index fund in Step 3.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="card step" id="step-3">
+        <div class="step-header" onclick="toggleStep(3)">
+          <div class="check" id="check-3"></div>
+          <div>
+            <h2 class="step-title">3. Buy low-cost index funds</h2>
+            <p class="muted">Own hundreds or thousands of companies in one ticker instead of picking single stocks.</p>
+          </div>
+        </div>
+        <div class="step-body">
+          <div class="grid-2">
+            <div class="mini-card">
+              <div class="etf-top"><span class="badge">Core S&amp;P 500</span><span class="etf-er">0.03% ER</span></div>
+              <h3>VOO</h3>
+              <p class="muted small">500 largest U.S. companies. Broad, low-fee foundation for long-term portfolios.</p>
+            </div>
+            <div class="mini-card">
+              <div class="etf-top"><span class="badge">Total U.S. Market</span><span class="etf-er">0.03% ER</span></div>
+              <h3>VTI</h3>
+              <p class="muted small">Thousands of U.S. stocks (large, mid, and small cap) in one simple fund.</p>
+            </div>
+            <div class="mini-card">
+              <div class="etf-top"><span class="badge blue">Nasdaq-100 Growth</span><span class="etf-er">0.18% ER</span></div>
+              <h3>QQQ</h3>
+              <p class="muted small">Top 100 Nasdaq non-financial companies. Higher growth tilt and higher swings. (Lower-fee twin: QQQM at 0.15% ER.)</p>
+            </div>
+            <div class="mini-card">
+              <div class="etf-top"><span class="badge blue">Pure Info Tech</span><span class="etf-er">0.09% ER</span></div>
+              <h3>VGT</h3>
+              <p class="muted small">~320 U.S. information technology companies. Concentrated in tech and semiconductors.</p>
+            </div>
+            <div class="mini-card">
+              <div class="etf-top"><span class="badge purple">Expanded Tech</span><span class="etf-er">0.37% ER</span></div>
+              <h3>IGM</h3>
+              <p class="muted small">iShares Expanded Tech Sector ETF (~293 holdings). Covers U.S. &amp; Canadian tech plus select communication services (e.g., Meta, Alphabet).</p>
+            </div>
+          </div>
+
+          <div class="callout">
+            <strong>Watch for overlap:</strong> Broad core funds (VOO/VTI) already hold big tech giants at the top. Pairing them with QQQ, VGT, or IGM tilts your portfolio more heavily toward tech—increasing both upside potential and drawdown swings.
+          </div>
+
+          <div class="divider"></div>
+          <h3>Starter Portfolio Builder</h3>
+          <p class="muted small" style="margin-bottom:10px;">Example split between broad core and tech/growth tilt (educational only).</p>
+          <div class="control">
+            <label><span>VOO / VTI (Core Market)</span><span class="val" id="mixCoreVal">70%</span></label>
+            <input type="range" id="mixCore" min="0" max="100" step="5" value="70" oninput="updateMix()" />
+          </div>
+          <div class="control">
+            <label><span>QQQ / VGT / IGM (Growth &amp; Tech)</span><span class="val" id="mixGrowthVal">30%</span></label>
+            <input type="range" id="mixGrowth" min="0" max="100" step="5" value="30" oninput="updateMix(true)" />
+          </div>
+          <div class="bar">
+            <div class="bar-seg" id="mixCoreBar" style="width:70%; background: var(--accent);"></div>
+            <div class="bar-seg" id="mixGrowthBar" style="width:30%; background: var(--blue);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="card step" id="step-4">
+        <div class="step-header" onclick="toggleStep(4)">
+          <div class="check" id="check-4"></div>
+          <div>
+            <h2 class="step-title">4. Hold &amp; keep buying consistently</h2>
+            <p class="muted">Time in the market beats timing the market. Stay consistent through ups and downs.</p>
+          </div>
+        </div>
+        <div class="step-body">
+          <div class="row-between">
+            <p class="muted small">Dollar-cost averaging (DCA) buys more shares when prices dip and fewer when they're high.</p>
+            <button class="btn secondary" onclick="toggleManifesto()">Investor Manifesto</button>
+          </div>
+          <div class="manifesto hidden" id="manifestoBox">
+            <strong>Simple Investor Manifesto:</strong> I invest consistently on a schedule, keep fees low, ignore daily market noise, and let compounding work over decades.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPOUND CALCULATOR -->
+    <section id="tab-compound" class="hidden">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:12px;">
+          <div>
+            <h2>Compound Interest Simulator</h2>
+            <p class="muted small">Explore how consistent monthly investing grows over time.</p>
+          </div>
+          <div class="seg" id="rateSeg" style="margin:0;">
+            <button onclick="setRatePreset(6, this)">6%</button>
+            <button class="active" onclick="setRatePreset(8, this)">8%</button>
+            <button onclick="setRatePreset(10, this)">10%</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-label">Future Value</div>
+            <div class="stat-value accent" id="statTotal">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Contributed</div>
+            <div class="stat-value" id="statContrib">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Compound Growth</div>
+            <div class="stat-value" id="statGrowth">$0</div>
+          </div>
+        </div>
+
+        <div class="control">
+          <label><span>Starting Amount</span><span class="val" id="startVal">$5,000</span></label>
+          <input type="range" id="startAmt" min="0" max="100000" step="500" value="5000" oninput="calcCompound()" />
+        </div>
+        <div class="control">
+          <label><span>Monthly Contribution</span><span class="val" id="monthlyVal">$500</span></label>
+          <input type="range" id="monthlyAmt" min="0" max="5000" step="50" value="500" oninput="calcCompound()" />
+        </div>
+        <div class="control">
+          <label><span>Annual Return Rate</span><span class="val" id="rateVal">8.0%</span></label>
+          <input type="range" id="rateAmt" min="1" max="15" step="0.5" value="8" oninput="calcCompound()" />
+        </div>
+        <div class="control">
+          <label><span>Time Horizon</span><span class="val" id="yearsVal">25 yrs</span></label>
+          <input type="range" id="yearsAmt" min="1" max="50" step="1" value="25" oninput="calcCompound()" />
+        </div>
+
+        <div class="callout" id="rule72Box">
+          <strong>Rule of 72:</strong> At 8.0%/yr, an investment doubles roughly every <strong>9.0 years</strong>.
+        </div>
+
+        <div class="chart-box">
+          <canvas id="compoundChart"></canvas>
+        </div>
+
+        <div class="divider"></div>
+        <div class="row-between">
+          <div>
+            <h3>Daily Habit Opportunity Cost</h3>
+            <p class="muted small">What if you invested an extra $10/day (~$300/mo)?</p>
+          </div>
+          <button class="btn secondary" id="oppBtn" onclick="toggleOpp()">Show +$10/day</button>
+        </div>
+        <p class="muted small hidden" id="oppText" style="margin-top:8px;"></p>
+
+        <div class="divider"></div>
+        <button class="btn secondary" onclick="toggleTable()">Year-by-Year Breakdown</button>
+        <div id="breakdownWrap" class="hidden" style="margin-top:12px; max-height:260px; overflow-y:auto;">
+          <table>
+            <thead>
+              <tr><th>Year</th><th>Contributed</th><th>Growth</th><th>Total</th></tr>
+            </thead>
+            <tbody id="breakdownBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EXPENSES CALCULATOR -->
+    <section id="tab-expenses" class="hidden">
+      <div class="card">
+        <h2>Monthly Expenses Calculator</h2>
+        <p class="muted small" style="margin-bottom:14px;">Track cash flow, calculate your emergency fund target, and send surplus to the simulator.</p>
+
+        <div class="control">
+          <label><span>Monthly Take-Home Income ($)</span></label>
+          <input type="number" id="incomeInput" value="5500" min="0" step="100" oninput="renderExpenses()" />
+        </div>
+
+        <div class="stats">
+          <div class="stat-box">
+            <div class="stat-label">Monthly Expenses</div>
+            <div class="stat-value" id="expTotal">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Left to Invest</div>
+            <div class="stat-value accent" id="expLeft">$0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">6-Mo Emergency Fund</div>
+            <div class="stat-value" id="expEF">$0</div>
+          </div>
+        </div>
+
+        <div class="bar">
+          <div class="bar-seg" id="barNeeds" style="background: var(--blue);"></div>
+          <div class="bar-seg" id="barWants" style="background: var(--amber);"></div>
+          <div class="bar-seg" id="barSave" style="background: var(--accent);"></div>
+        </div>
+        <div class="row-between muted small" style="margin-bottom:14px;">
+          <span id="lblNeeds">Needs: 0%</span>
+          <span id="lblWants">Wants: 0%</span>
+          <span id="lblSave">Available: 0%</span>
+        </div>
+
+        <div id="expenseList"></div>
+
+        <div class="row-between" style="margin-top:14px;">
+          <button class="btn secondary" onclick="addExpense()">+ Add Expense</button>
+          <button class="btn" onclick="sendToSimulator()">Send to Compound Simulator →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GLOSSARY -->
+    <section id="tab-glossary" class="hidden">
+      <div class="card">
+        <h2>Plain-English Glossary</h2>
+        <p class="muted small" style="margin-bottom:12px;">Zero jargon. Filter by category or search any term.</p>
+        <input type="text" id="glossarySearch" placeholder="Search terms (e.g. IGM, DRIP, Roth IRA, DCA)..." oninput="renderGlossary()" style="margin-bottom:10px;" />
+        <div class="pills" id="glossaryPills"></div>
+        <div id="glossaryList"></div>
+      </div>
+    </section>
+
+    <div class="disclaimer">
+      FirstIndex is for educational purposes only and does not constitute financial, tax, or investment advice. Past performance does not guarantee future results.
+    </div>
+  </div>
+
+  <!-- iOS Glass Bottom Navigation -->
+  <nav>
+    <div class="nav-inner">
+      <button class="active" onclick="switchTab('roadmap', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Roadmap</span>
+      </button>
+      <button onclick="switchTab('compound', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-3 3"/></svg>
+        <span>Compound</span>
+      </button>
+      <button onclick="switchTab('expenses', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        <span>Expenses</span>
+      </button>
+      <button onclick="switchTab('glossary', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Glossary</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const GLOSSARY = [
+      { cat: "Basics", term: "Index Fund / ETF", def: "A single basket that holds hundreds or thousands of stocks (like VOO, VTI, QQQ, VGT, or IGM) so you don't have to pick individual winners." },
+      { cat: "Basics", term: "S&P 500", def: "An index tracking 500 of the largest publicly traded U.S. companies. VOO follows it." },
+      { cat: "Basics", term: "Expense Ratio (ER)", def: "The annual fee a fund charges, taken automatically from the fund's value. VOO/VTI charge 0.03% ($3/yr per $10,000), while sector funds like IGM charge 0.37%." },
+      { cat: "Basics", term: "Fractional Shares", def: "Buying a slice of a share (for example, putting $50 into a $500+ ETF) so every dollar gets invested immediately." },
+      { cat: "Basics", term: "Market Order vs. Limit Order", def: "A market order buys immediately at the best current price. A limit order only buys if the price drops to a maximum number you set." },
+      { cat: "Basics", term: "Diversification", def: "Spreading money across many companies and sectors so one bad company doesn't derail your portfolio." },
+      { cat: "Basics", term: "Index Overlap", def: "When two ETFs hold many of the same top companies (for example, VOO, QQQ, VGT, and IGM all hold large positions in Apple, Microsoft, and Nvidia)." },
+      { cat: "Accounts", term: "Roth IRA", def: "A retirement account funded with after-tax dollars where investments grow tax-free and qualified retirement withdrawals are tax-free." },
+      { cat: "Accounts", term: "Individual Brokerage", def: "A flexible, taxable investment account with no annual contribution caps and no withdrawal age limits." },
+      { cat: "Accounts", term: "401(k) Match", def: "Free money your employer contributes when you put part of your paycheck into a workplace retirement plan." },
+      { cat: "Accounts", term: "Emergency Fund", def: "6–12 months of essential living expenses kept in safe, liquid cash (like a high-yield savings account) so you never have to sell stocks in a crash." },
+      { cat: "Strategy", term: "Dollar-Cost Averaging (DCA)", def: "Investing a fixed dollar amount on a regular schedule regardless of whether the market is up or down." },
+      { cat: "Strategy", term: "Compound Interest", def: "Earning returns on both your original contributions and the previous returns your portfolio already generated." },
+      { cat: "Strategy", term: "DRIP (Dividend Reinvestment)", def: "Automatically using dividend payouts to buy more shares of the same fund, speeding up compounding." },
+      { cat: "Strategy", term: "Rebalancing", def: "Periodically adjusting your portfolio back to your target split (e.g., 70% core / 30% tech) when one side grows much faster than the other." },
+      { cat: "Strategy", term: "Rule of 72", def: "A quick mental shortcut: divide 72 by your expected annual return rate to estimate how many years it takes to double your money." },
+      { cat: "Strategy", term: "Time in the Market", def: "Staying invested for decades instead of trying to predict short-term tops and bottoms." },
+      { cat: "Taxes & Risk", term: "Capital Gains Tax", def: "Tax owed when you sell an investment for a profit in a taxable account. Holding over 1 year typically qualifies for lower long-term rates." },
+      { cat: "Taxes & Risk", term: "Cost Basis", def: "The original price you paid for a share (used to calculate profit or loss when you eventually sell)." },
+      { cat: "Taxes & Risk", term: "Volatility & Drawdown", def: "How sharply a fund swings up and down. A drawdown measures the drop from a peak to a trough (tech-heavy funds typically have larger swings)." }
+    ];
+
+    const CATS = ["All", "Basics", "Accounts", "Strategy", "Taxes & Risk"];
+
+    let state = {
+      theme: localStorage.getItem("fi_theme") || "dark",
+      steps: JSON.parse(localStorage.getItem("fi_steps") || "{}"),
+      acctType: "roth",
+      oppOn: false,
+      glossaryCat: "All",
+      expenses: JSON.parse(localStorage.getItem("fi_expenses") || JSON.stringify([
+        { name: "Rent / Housing", amount: 1800, type: "needs" },
+        { name: "Groceries", amount: 450, type: "needs" },
+        { name: "Utilities & Internet", amount: 180, type: "needs" },
+        { name: "Transportation", amount: 250, type: "needs" },
+        { name: "Dining & Fun", amount: 350, type: "wants" },
+        { name: "Subscriptions", amount: 70, type: "wants" }
+      ]))
+    };
+
+    const fmt = (n) => "$" + Math.round(n).toLocaleString("en-US");
+    let chart;
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeBtn").textContent = state.theme === "dark" ? "Light" : "Dark";
+      localStorage.setItem("fi_theme", state.theme);
+      if (chart) calcCompound();
+    }
+    function toggleTheme() {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      applyTheme();
+    }
+
+    function switchTab(id, btn) {
+      ["roadmap", "compound", "expenses", "glossary"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== id);
+      });
+      document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (id === "compound") calcCompound();
+    }
+
+    function renderSteps() {
+      let doneCount = 0;
+      for (let i = 1; i <= 4; i++) {
+        const el = document.getElementById("step-" + i);
+        const chk = document.getElementById("check-" + i);
+        const isDone = !!state.steps[i];
+        if (isDone) doneCount++;
+        el.classList.toggle("done", isDone);
+        chk.textContent = isDone ? "✓" : "";
+      }
+      document.getElementById("progressLabel").textContent = `${doneCount} / 4 complete`;
+      document.getElementById("progressFill").style.width = `${(doneCount / 4) * 100}%`;
+    }
+    function toggleStep(i) {
+      state.steps[i] = !state.steps[i];
+      localStorage.setItem("fi_steps", JSON.stringify(state.steps));
+      renderSteps();
+    }
+
+    function setAcctType(t) {
+      state.acctType = t;
+      const btns = document.querySelectorAll("#acctSeg button");
+      btns[0].classList.toggle("active", t === "roth");
+      btns[1].classList.toggle("active", t === "taxable");
+      document.getElementById("acctDesc").textContent = t === "roth"
+        ? "Roth IRA: Tax-free growth and tax-free withdrawals in retirement. Strong first stop for long-term wealth (subject to IRS annual income & contribution limits)."
+        : "Individual Brokerage: Flexible taxable account with no contribution caps—great for investing extra cash beyond retirement accounts.";
+    }
+
+    function updateMix(fromGrowth) {
+      const coreEl = document.getElementById("mixCore");
+      const growthEl = document.getElementById("mixGrowth");
+      let core, growth;
+      if (fromGrowth) {
+        growth = +growthEl.value;
+        core = 100 - growth;
+        coreEl.value = core;
+      } else {
+        core = +coreEl.value;
+        growth = 100 - core;
+        growthEl.value = growth;
+      }
+      document.getElementById("mixCoreVal").textContent = core + "%";
+      document.getElementById("mixGrowthVal").textContent = growth + "%";
+      document.getElementById("mixCoreBar").style.width = core + "%";
+      document.getElementById("mixGrowthBar").style.width = growth + "%";
+    }
+
+    function toggleManifesto() {
+      document.getElementById("manifestoBox").classList.toggle("hidden");
+    }
+
+    function setRatePreset(r, btn) {
+      document.getElementById("rateAmt").value = r;
+      document.querySelectorAll("#rateSeg button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      calcCompound();
+    }
+
+    function toggleOpp() {
+      state.oppOn = !state.oppOn;
+      document.getElementById("oppBtn").textContent = state.oppOn ? "Hide +$10/day" : "Show +$10/day";
+      document.getElementById("oppText").classList.toggle("hidden", !state.oppOn);
+      calcCompound();
+    }
+
+    function toggleTable() {
+      document.getElementById("breakdownWrap").classList.toggle("hidden");
+    }
+
+    function calcCompound() {
+      const start = +document.getElementById("startAmt").value;
+      const monthly = +document.getElementById("monthlyAmt").value;
+      const ratePct = +document.getElementById("rateAmt").value;
+      const rate = ratePct / 100;
+      const years = +document.getElementById("yearsAmt").value;
+
+      document.getElementById("startVal").textContent = fmt(start);
+      document.getElementById("monthlyVal").textContent = fmt(monthly);
+      document.getElementById("rateVal").textContent = ratePct.toFixed(1) + "%";
+      document.getElementById("yearsVal").textContent = years + " yrs";
+      document.getElementById("rule72Box").innerHTML =
+        `<strong>Rule of 72:</strong> At ${ratePct.toFixed(1)}%/yr, an investment doubles roughly every <strong>${(72 / ratePct).toFixed(1)} years</strong>.`;
+
+      const mRate = rate / 12;
+      let bal = start;
+      let contrib = start;
+      const labels = ["0"], totalData = [Math.round(bal)], contribData = [Math.round(contrib)];
+      const rows = [];
+
+      for (let y = 1; y <= years; y++) {
+        for (let m = 0; m < 12; m++) {
+          bal = bal * (1 + mRate) + monthly;
+          contrib += monthly;
+        }
+        labels.push(String(y));
+        totalData.push(Math.round(bal));
+        contribData.push(Math.round(contrib));
+        rows.push(`<tr><td>${y}</td><td>${fmt(contrib)}</td><td>${fmt(bal - contrib)}</td><td>${fmt(bal)}</td></tr>`);
+      }
+
+      document.getElementById("statTotal").textContent = fmt(bal);
+      document.getElementById("statContrib").textContent = fmt(contrib);
+      document.getElementById("statGrowth").textContent = fmt(bal - contrib);
+      document.getElementById("breakdownBody").innerHTML = rows.join("");
+
+      if (state.oppOn) {
+        let extraBal = 0;
+        for (let m = 0; m < years * 12; m++) extraBal = extraBal * (1 + mRate) + 300;
+        document.getElementById("oppText").textContent =
+          `Redirecting $10/day ($300/mo) at ${ratePct.toFixed(1)}% for ${years} years adds about ${fmt(extraBal)} to your portfolio.`;
+      }
+
+      const isDark = state.theme === "dark";
+      const gridColor = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)";
+      const textColor = isDark ? "#98989f" : "#6c6c70";
+
+      if (chart) chart.destroy();
+      const ctx = document.getElementById("compoundChart").getContext("2d");
+      chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Portfolio Value",
+              data: totalData,
+              borderColor: "#10b981",
+              backgroundColor: "rgba(16,185,129,0.16)",
+              fill: true,
+              tension: 0.25,
+              pointRadius: 0
+            },
+            {
+              label: "Contributed",
+              data: contribData,
+              borderColor: "#3b82f6",
+              backgroundColor: "rgba(59,130,246,0.1)",
+              fill: true,
+              tension: 0.25,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { labels: { color: textColor, boxWidth: 11, usePointStyle: true } }
+          },
+          scales: {
+            x: { grid: { color: gridColor }, ticks: { color: textColor } },
+            y: {
+              grid: { color: gridColor },
+              ticks: {
+                color: textColor,
+                callback: v => "$" + (v >= 1000 ? Math.round(v / 1000) + "k" : v)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderExpenses() {
+      const income = Math.max(0, +document.getElementById("incomeInput").value || 0);
+      let needs = 0, wants = 0;
+      const list = document.getElementById("expenseList");
+      list.innerHTML = state.expenses.map((e, i) => {
+        if (e.type === "needs") needs += +e.amount || 0;
+        else wants += +e.amount || 0;
+        return `
+          <div class="exp-row">
+            <input type="text" value="${e.name.replace(/"/g, '&quot;')}" oninput="updateExp(${i}, 'name', this.value)" />
+            <input type="number" value="${e.amount}" min="0" step="10" oninput="updateExp(${i}, 'amount', this.value)" />
+            <select onchange="updateExp(${i}, 'type', this.value)">
+              <option value="needs" ${e.type === 'needs' ? 'selected' : ''}>Need</option>
+              <option value="wants" ${e.type === 'wants' ? 'selected' : ''}>Want</option>
+            </select>
+            <button class="btn danger" onclick="removeExp(${i})">Remove</button>
+          </div>
+        `;
+      }).join("");
+
+      const total = needs + wants;
+      const left = Math.max(0, income - total);
+      document.getElementById("expTotal").textContent = fmt(total);
+      document.getElementById("expLeft").textContent = fmt(left);
+      document.getElementById("expEF").textContent = fmt(needs * 6);
+
+      const denom = Math.max(income, total, 1);
+      const np = Math.round((needs / denom) * 100);
+      const wp = Math.round((wants / denom) * 100);
+      const sp = Math.max(0, 100 - np - wp);
+
+      document.getElementById("barNeeds").style.width = np + "%";
+      document.getElementById("barWants").style.width = wp + "%";
+      document.getElementById("barSave").style.width = sp + "%";
+      document.getElementById("lblNeeds").textContent = `Needs: ${np}%`;
+      document.getElementById("lblWants").textContent = `Wants: ${wp}%`;
+      document.getElementById("lblSave").textContent = `Available: ${sp}%`;
+
+      localStorage.setItem("fi_expenses", JSON.stringify(state.expenses));
+    }
+
+    function updateExp(i, key, val) {
+      state.expenses[i][key] = key === "amount" ? +val : val;
+      renderExpenses();
+    }
+    function addExpense() {
+      state.expenses.push({ name: "New Expense", amount: 100, type: "wants" });
+      renderExpenses();
+    }
+    function removeExp(i) {
+      state.expenses.splice(i, 1);
+      renderExpenses();
+    }
+    function sendToSimulator() {
+      const income = Math.max(0, +document.getElementById("incomeInput").value || 0);
+      const total = state.expenses.reduce((s, e) => s + (+e.amount || 0), 0);
+      const left = Math.max(0, Math.min(5000, Math.round((income - total) / 50) * 50));
+      document.getElementById("monthlyAmt").value = left;
+      switchTab("compound", document.querySelectorAll("nav button")[1]);
+    }
+
+    function renderGlossaryPills() {
+      document.getElementById("glossaryPills").innerHTML = CATS.map(c =>
+        `<button class="pill ${state.glossaryCat === c ? 'active' : ''}" onclick="setGlossaryCat('${c}')">${c}</button>`
+      ).join("");
+    }
+    function setGlossaryCat(c) {
+      state.glossaryCat = c;
+      renderGlossaryPills();
+      renderGlossary();
+    }
+    function renderGlossary() {
+      const q = (document.getElementById("glossarySearch").value || "").toLowerCase();
+      const filtered = GLOSSARY.filter(g => {
+        const catOk = state.glossaryCat === "All" || g.cat === state.glossaryCat;
+        const textOk = g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q);
+        return catOk && textOk;
+      });
+      document.getElementById("glossaryList").innerHTML = filtered.map(g => `
+        <div class="mini-card" style="margin-bottom:8px;">
+          <span class="badge ${g.cat === 'Strategy' ? 'blue' : (g.cat === 'Taxes & Risk' ? 'purple' : '')}">${g.cat}</span>
+          <h3>${g.term}</h3>
+          <p class="muted small">${g.def}</p>
+        </div>
+      `).join("") || `<p class="muted small">No matching terms.</p>`;
+    }
+
+    // Init
+    applyTheme();
+    renderSteps();
+    setAcctType("roth");
+    renderExpenses();
+    renderGlossaryPills();
+    renderGlossary();
+  </script>
+</body>
+</html>

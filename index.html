@@ -103,6 +103,25 @@ nav{position:fixed;z-index:10;left:16px;right:16px;bottom:max(10px,calc(env(safe
 nav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;border-radius:28px;font-size:11px;font-weight:600;color:var(--muted)}
 nav button.on{color:var(--accent);background:var(--fill)}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.acts{display:flex}
+.icon-btn.on{color:var(--accent)}
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:640px;height:min(88dvh,640px);margin:0 auto;border:0;border-radius:24px 24px 0 0;background:var(--card);color:var(--text);padding:8px 16px calc(env(safe-area-inset-bottom) + 20px);overflow-y:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog h2{font-size:22px;letter-spacing:-.01em}
+dialog .sub{margin:0 0 16px}
+dialog .field{min-height:50px;border-radius:14px;padding:8px 14px;margin-bottom:10px}
+dialog .btn{margin-bottom:10px}
+dialog .btn:disabled{opacity:.55}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;min-height:52px}
+.sheet-head .icon-btn{margin-right:-12px}
+.or{text-align:center;color:var(--muted);font-size:13px;margin:4px 0 12px}
+.links{display:flex;justify-content:space-between;gap:12px}
+.links button{color:var(--blue);min-height:44px;font-size:15px}
+.err{color:var(--red);font-size:15px;margin:0 0 10px}
+.who{background:var(--fill);border-radius:14px;padding:12px 14px;margin-bottom:12px;overflow-wrap:anywhere}
+.who b{display:block}
+#toast{position:fixed;z-index:20;inset:auto;margin:0;border:0;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--text);color:var(--bg);border-radius:14px;padding:12px 16px;font-size:15px;width:max-content;max-width:calc(100vw - 32px)}
+@media(min-width:700px){dialog{inset:0;margin:auto;max-width:420px;height:fit-content;max-height:90dvh;border-radius:24px;padding-bottom:20px}}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -114,7 +133,10 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;st
     <svg viewBox="0 0 180 180" aria-hidden="true"><rect width="180" height="180" fill="#0b0b0d"/><g fill="#30d158"><rect x="42" y="102" width="24" height="40" rx="12" opacity=".35"/><rect x="78" y="72" width="24" height="70" rx="12" opacity=".65"/><rect x="114" y="38" width="24" height="104" rx="12"/></g></svg>
     <span>FirstIndex</span>
   </div>
+  <div class="acts">
+  <button class="icon-btn" id="acctBtn" aria-label="Account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c.8-3.800 3.700-5.500 7.500-5.500s6.700 1.700 7.500 5.500"/></svg></button>
   <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
+  </div>
 </header>
 <main>
 <section id="tab-roadmap">
@@ -255,6 +277,8 @@ nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;st
   <button data-tab="expenses"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Budget</button>
   <button data-tab="glossary"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Glossary</button>
 </nav>
+<dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div id="toast" role="status" popover="manual" hidden></div>
 
 <script>
     const GLOSSARY = [
@@ -286,15 +310,34 @@ const $=id=>document.getElementById(id), $$=s=>document.querySelectorAll(s);
 const fmt=n=>"$"+Math.round(n).toLocaleString("en-US");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const rawTheme=()=>{try{return (localStorage.getItem("fi_theme")||"").replace(/"/g,"")}catch(e){return ""}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
-let theme=rawTheme()||"dark", cat="All", steps=load("fi_steps",{})||{};
-let expenses=load("fi_expenses",null);
-if(!Array.isArray(expenses)) expenses=[
+/* Saved values. Each synced one carries the time it was last edited (0 = never),
+   so the newest edit wins when devices disagree. Theme stays per device. */
+const SYNC=["steps","acct","mix","expenses","income"];
+const num=(v,max)=>Math.min(max,Math.max(0,Number(v)||0));
+const CLEAN={
+  steps:v=>v&&typeof v==="object"?Object.fromEntries([1,2,3,4].map(i=>[i,!!v[i]])):undefined,
+  acct:v=>v==="roth"||v==="taxable"?v:undefined,
+  mix:v=>typeof v==="number"?Math.round(num(v,100)):undefined,
+  income:v=>typeof v==="string"||typeof v==="number"?String(v).slice(0,20):undefined,
+  expenses:v=>Array.isArray(v)?v.filter(e=>e&&typeof e==="object").slice(0,300).map(e=>({name:String(e.name??"").slice(0,200),amount:e.amount===""||e.amount==null?"":num(e.amount,1e12),type:e.type==="wants"?"wants":"needs"})):undefined
+};
+const DEFAULTS={steps:{1:false,2:false,3:false,4:false},acct:"roth",mix:70,income:"5500",expenses:[
   {name:"Rent / Housing",amount:1800,type:"needs"},{name:"Groceries",amount:450,type:"needs"},
   {name:"Utilities & Internet",amount:180,type:"needs"},{name:"Transportation",amount:250,type:"needs"},
-  {name:"Dining & Fun",amount:350,type:"wants"},{name:"Subscriptions",amount:70,type:"wants"}];
+  {name:"Dining & Fun",amount:350,type:"wants"},{name:"Subscriptions",amount:70,type:"wants"}]};
+const vals={};
+let stamps=load("fi_stamps",null), quiet=true;
+const save=(key,v)=>{
+  const k=key.slice(3), j=JSON.stringify(v), changed=vals[k]!==j;
+  vals[k]=j; store(key,v);
+  if(changed&&!quiet){stamps[k]=Math.max(Date.now(),(stamps[k]||0)+1);store("fi_stamps",stamps);queuePush()}
+};
+const saved=k=>CLEAN[k](load("fi_"+k,null))??structuredClone(DEFAULTS[k]);
+const rawTheme=()=>{try{return (localStorage.getItem("fi_theme")||"").replace(/"/g,"")}catch(e){return ""}};
+
+let theme=rawTheme()||"dark", cat="All", steps, expenses;
 
 function applyTheme(){
   document.documentElement.dataset.theme=theme;
@@ -438,14 +481,237 @@ $("pills").onclick=ev=>{
 };
 $("search").oninput=renderGlossary;
 
+/* Put a set of values on screen without counting them as edits */
+function show(v){
+  const was=quiet; quiet=true;
+  if("steps" in v){steps=v.steps;save("fi_steps",steps);renderSteps()}
+  if("acct" in v)setAcct(v.acct);
+  if("mix" in v){$("mix").value=v.mix;renderMix();save("fi_mix",v.mix)}
+  if("income" in v)$("income").value=v.income;
+  if("expenses" in v)expenses=v.expenses;
+  if("income" in v||"expenses" in v)renderExpenses();
+  quiet=was;
+}
+
+/* ---------- Account and sync (Firebase) ----------
+   One document per person: apps/firstindex/users/{uid}
+   Access is enforced by firestore.rules, not by the config below, which is public by design. */
+const firebaseConfig={
+  apiKey:"AIzaSyD_CiPknKkEIpnDzDlQUPzX5N9OeJQyClY",
+  authDomain:"vlin-630d0.firebaseapp.com",
+  projectId:"vlin-630d0",
+  storageBucket:"vlin-630d0.firebasestorage.app",
+  messagingSenderId:"601965684490",
+  appId:"1:601965684490:web:eb1d83c3aef343239ebcf3"
+};
+const FB="https://www.gstatic.com/firebasejs/13.5.1/firebase-";
+let fb=null, fbLoading=null, user=null, owner=load("fi_owner",null);
+let cloud=null, clash=null, held=null, stop=null, pushing=false, pushT=0, failed="", mode="in";
+
+/* Loaded only when someone opens the account sheet or is already signed in */
+function loadFirebase(){
+  return fbLoading||=Promise.all(["app","auth","firestore"].map(m=>import(FB+m+".js"))).then(([a,u,f])=>{
+    const app=a.initializeApp(firebaseConfig);
+    fb={u,f,auth:u.getAuth(app),db:f.getFirestore(app)};
+    return new Promise(ok=>u.onAuthStateChanged(fb.auth,x=>{onUser(x);ok()}));
+  }).catch(e=>{fbLoading=null;throw e});
+}
+function onUser(u){
+  if(u&&user&&u.uid===user.uid)return;
+  stop?.();stop=null;clearTimeout(pushT);
+  user=u;cloud=clash=held=null;pushing=false;failed="";
+  $("acctBtn").classList.toggle("on",!!u);
+  $("acctBtn").setAttribute("aria-label",u?"Account, signed in":"Account");
+  if(u)listen();
+  if($("sheet").open)renderSheet();
+}
+const ref=()=>fb.f.doc(fb.db,"apps","firstindex","users",user.uid);
+function listen(){
+  const me=user.uid; stop?.(); failed="";
+  stop=fb.f.onSnapshot(ref(),{includeMetadataChanges:true},snap=>{
+    if(user?.uid!==me||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
+    merge(snap.data()||{});
+  },e=>{if(user?.uid===me){stop=null;cloud=null;fail(e)}});
+}
+function fail(e){console.warn("FirstIndex sync:",e.code||e);failed=e.code||"error";paintSync()}
+
+function merge(data){
+  /* never redraw the budget under someone's fingers */
+  if(document.activeElement?.closest("#tab-expenses .field")&&owner===user.uid){held=data;return}
+  const u=data.u||{}, theirs={};
+  SYNC.forEach(k=>{const v=u[k]?CLEAN[k](data[k]):undefined; if(v!==undefined)theirs[k]=v});
+  if(owner!==user.uid){
+    if(owner){stamps={};show(structuredClone(DEFAULTS))} /* left behind by someone else's session */
+    const differ=SYNC.filter(k=>stamps[k]&&k in theirs&&JSON.stringify(theirs[k])!==vals[k]);
+    if(differ.length){clash={data,differ};renderSheet();if(!$("sheet").open)$("sheet").showModal();return}
+    SYNC.forEach(k=>{if(k in theirs)stamps[k]=0});
+    owner=user.uid;store("fi_owner",owner);
+  }
+  clash=null;cloud={};
+  const take={};
+  SYNC.forEach(k=>{
+    cloud[k]=k in theirs?u[k]:0;
+    if(cloud[k]>(stamps[k]||0)){take[k]=theirs[k];stamps[k]=cloud[k]}
+  });
+  store("fi_stamps",stamps);show(take);push();
+}
+function resolveClash(useDevice){
+  const {data,differ}=clash;
+  differ.forEach(k=>stamps[k]=useDevice?Math.max(Date.now(),data.u[k]+1):0);
+  /* anything that did not differ follows the account */
+  SYNC.forEach(k=>{if(!differ.includes(k)&&data.u[k])stamps[k]=0});
+  owner=user.uid;store("fi_owner",owner);clash=null;
+  merge(data);$("sheet").close();
+  toast(useDevice?"Kept this device's plan":"Loaded your saved plan");
+}
+$("tab-expenses").addEventListener("focusout",()=>setTimeout(()=>{
+  if(held&&user&&!document.activeElement?.closest("#tab-expenses .field")){const d=held;held=null;merge(d)}
+}));
+
+const unsent=()=>SYNC.filter(k=>(stamps[k]||0)>(cloud?.[k]||0));
+function queuePush(){if(!user)return;clearTimeout(pushT);pushT=setTimeout(push,800);paintSync()}
+async function push(){
+  clearTimeout(pushT);
+  if(!user||!cloud||pushing)return paintSync();
+  const keys=unsent(); if(!keys.length)return paintSync();
+  const me=user.uid, out={u:{},at:fb.f.serverTimestamp()};
+  keys.forEach(k=>{out[k]=JSON.parse(vals[k]);out.u[k]=stamps[k]});
+  pushing=true;failed="";paintSync();
+  try{
+    await fb.f.setDoc(ref(),out,{merge:true});
+    if(user?.uid!==me)return;
+    keys.forEach(k=>{if(cloud)cloud[k]=Math.max(cloud[k]||0,out.u[k])});
+    pushing=false;push();
+  }catch(e){if(user?.uid===me){pushing=false;fail(e)}}
+}
+function syncText(){
+  if(!navigator.onLine)return "Offline. Changes are saved here and will sync later.";
+  if(failed)return "Sync isn't working right now. Changes are saved on this device.";
+  return !cloud||pushing||unsent().length?"Syncing…":"Synced";
+}
+function paintSync(){const s=$("syncLine");if(s)s.textContent=syncText()}
+addEventListener("online",()=>{if(user&&!stop)listen();else push();paintSync()});
+addEventListener("offline",paintSync);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)push()});
+/* signed out in another tab: drop this tab's copy too */
+addEventListener("storage",e=>{if(e.key==="fi_owner"&&!e.newValue&&owner)location.reload()});
+
+let toastT;
+function toast(t){ /* a popover, so it sits above the open sheet */
+  const el=$("toast"), hide=()=>{try{el.hidePopover()}catch(e){} el.hidden=true};
+  clearTimeout(toastT);hide();el.textContent=t;el.hidden=false;try{el.showPopover()}catch(e){}
+  toastT=setTimeout(hide,4000);
+}
+
+const ERR={
+  "auth/invalid-credential":"That email and password don't match. If you signed up with Google, use Continue with Google.",
+  "auth/email-already-in-use":"That email already has an account. Sign in, or use Continue with Google.",
+  "auth/invalid-email":"Enter a valid email address.",
+  "auth/weak-password":"Use a longer password.",
+  "auth/password-does-not-meet-requirements":"Use a stronger password with a mix of letters, numbers and symbols.",
+  "auth/too-many-requests":"Too many tries. Wait a few minutes, or reset your password.",
+  "auth/user-disabled":"This account has been turned off.",
+  "auth/network-request-failed":"No connection. Check your internet and try again.",
+  "auth/popup-blocked":"Your browser blocked the Google window. Allow pop-ups and try again.",
+  "auth/operation-not-allowed":"This sign-in option isn't turned on yet.",
+  "auth/unauthorized-domain":"Sign-in isn't turned on for this website yet."
+};
+ERR["auth/wrong-password"]=ERR["auth/user-not-found"]=ERR["auth/invalid-login-credentials"]=ERR["auth/invalid-credential"];
+function showErr(e){
+  if(/popup-closed|cancelled-popup/.test(e.code))return;
+  console.warn("FirstIndex sign-in:",e.code||e);
+  const p=$("authErr"); if(p){p.textContent=ERR[e.code]||"That didn't work. Try again.";p.hidden=false}
+}
+const FORMS={
+  in:{h:"Sign in",p:"Keep your roadmap and budget in sync on every device.",b:"Sign in",alt:["up","Create account"]},
+  up:{h:"Create account",p:"Keep your roadmap and budget in sync on every device.",b:"Create account",alt:["in","I have an account"]},
+  reset:{h:"Reset password",p:"We'll email you a link to set a new one.",b:"Send link",alt:["in","Back to sign in"]}
+};
+function renderSheet(){
+  const head=t=>`<div class="sheet-head"><h2 id="sheetTitle">${t}</h2><button class="icon-btn" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+  const box=$("sheet");
+  if(clash){
+    box.innerHTML=head("Which plan do you want?")+`<p class="sub">Your account already has a saved plan, and it's different from the one on this device. The one you don't pick is replaced.</p>
+      <button class="btn" data-act="useCloud">Use my saved plan</button><button class="btn plain" data-act="useDevice">Use this device's plan</button>`;
+  }else if(user){
+    box.innerHTML=head("Account")+`<div class="who"><b>${esc(user.displayName||user.email)}</b>${user.displayName?`<span class="muted small">${esc(user.email)}</span><br>`:""}<span class="muted small" id="syncLine" role="status"></span></div>
+      <button class="btn plain" data-act="out">Sign out</button><p class="disclaimer">Signing out clears your plan from this device. It stays in your account.</p>`;
+    paintSync();
+  }else{
+    const f=FORMS[mode], email=$("email")?.value||"";
+    box.innerHTML=head(f.h)+`<p class="sub">${f.p}</p>
+      ${mode==="reset"?"":`<button class="btn plain" data-act="google"${fb?"":" disabled"}>Continue with Google</button><p class="or">or</p>`}
+      <form id="authForm"><input class="field" id="email" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="Email" aria-label="Email" value="${esc(email)}">
+      ${mode==="reset"?"":`<input class="field" id="password" name="password" type="password" required ${mode==="up"?'minlength="8" autocomplete="new-password" placeholder="Password (8 or more characters)"':'autocomplete="current-password" placeholder="Password"'} aria-label="Password">`}
+      <p class="err" id="authErr" role="alert" hidden></p>
+      <button class="btn" id="authGo"${fb?"":" disabled"}>${f.b}</button></form>
+      <div class="links"><button data-mode="${f.alt[0]}">${f.alt[1]}</button>${mode==="in"?'<button data-mode="reset">Forgot password?</button>':""}</div>
+      <p class="disclaimer">Your roadmap and budget are stored in your account with Google Firebase. Without an account they stay on this device.</p>`;
+  }
+}
+$("acctBtn").onclick=async()=>{
+  mode="in";renderSheet();$("sheet").showModal();
+  if(user&&!stop)listen();
+  if(!fb)try{
+    await loadFirebase();
+    document.querySelectorAll("#sheet .btn").forEach(b=>b.disabled=false);
+  }catch(e){showErr({code:"auth/network-request-failed"})}
+};
+$("sheet").addEventListener("submit",async ev=>{
+  ev.preventDefault();
+  const {u,auth}=fb, email=$("email").value.trim(), pw=$("password")?.value, go=$("authGo");
+  $("authErr").hidden=true;go.disabled=true;
+  try{
+    if(mode==="reset"){
+      await u.sendPasswordResetEmail(auth,email);
+      mode="in";renderSheet();toast("If that email has an account, a reset link is on its way");
+    }else if(mode==="up"){
+      const c=await u.createUserWithEmailAndPassword(auth,email,pw);
+      u.sendEmailVerification(c.user).then(()=>toast("Account created. Check your email to confirm it."),()=>toast("Account created"));
+    }else{await u.signInWithEmailAndPassword(auth,email,pw);toast("Signed in")}
+  }catch(e){showErr(e)}
+  go.disabled=false;
+});
+$("sheet").addEventListener("click",async ev=>{
+  if(ev.target===$("sheet")){
+    const r=ev.target.getBoundingClientRect();
+    if(ev.clientY<r.top||ev.clientX<r.left||ev.clientX>r.right||ev.clientY>r.bottom)$("sheet").close();
+    return;
+  }
+  const b=ev.target.closest("button"); if(!b)return;
+  if(b.dataset.mode){mode=b.dataset.mode;renderSheet();return}
+  const act=b.dataset.act;
+  if(act==="close")$("sheet").close();
+  else if(act==="useCloud")resolveClash(false);
+  else if(act==="useDevice")resolveClash(true);
+  else if(act==="google"){
+    const p=new fb.u.GoogleAuthProvider();p.setCustomParameters({prompt:"select_account"});
+    $("authErr").hidden=true;
+    fb.u.signInWithPopup(fb.auth,p).then(()=>toast("Signed in"),showErr);
+  }
+  else if(act==="out"){
+    b.disabled=true;push();
+    for(let i=0;i<25&&unsent().length&&!failed&&navigator.onLine;i++)await new Promise(r=>setTimeout(r,100));
+    b.disabled=false;
+    if(unsent().length&&!confirm("Some changes haven't synced yet. Signing out now will lose them. Sign out anyway?"))return;
+    try{await fb.u.signOut(fb.auth)}catch(e){return toast("Couldn't sign out. Try again.")}
+    owner=null;stamps={};store("fi_stamps",stamps);show(structuredClone(DEFAULTS));
+    try{localStorage.removeItem("fi_owner")}catch(e){}
+    $("sheet").close();toast("Signed out");
+  }
+});
+
+/* ---------- Start ---------- */
 applyTheme();
-renderSteps();
-setAcct(load("fi_acct","roth"));
-$("mix").value=load("fi_mix",70);renderMix();
-$("income").value=load("fi_income","5500");
-renderExpenses();
+show(Object.fromEntries(SYNC.map(k=>[k,saved(k)])));
+/* plans saved before accounts existed count as edited, but older than anything in an account */
+if(!stamps||typeof stamps!=="object"){
+  stamps={};SYNC.forEach(k=>{if(vals[k]!==JSON.stringify(DEFAULTS[k]))stamps[k]=1});store("fi_stamps",stamps);
+}
+quiet=false;
 calc();
 renderGlossary();
+if(owner)loadFirebase().catch(()=>addEventListener("online",()=>loadFirebase().catch(()=>{}),{once:true}));
 </script>
 </body>
 </html>

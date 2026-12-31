@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Shared by the vLin apps. Each person can reach only their own data:
+    // Shared by the vLin Labs apps. Each person can reach only their own data:
     //   apps/firstindex/users/{uid}
     //   apps/write/users/{uid}/items/{id}
     match /apps/{app}/users/{uid}/{document=**} {

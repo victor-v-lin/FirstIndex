@@ -1,2 +1,2 @@
 # FirstIndex
-Investing learning app by vLin
+Investing learning app by vLin Labs

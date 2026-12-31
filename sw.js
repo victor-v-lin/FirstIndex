@@ -1,5 +1,5 @@
 // Raise this whenever a file in ASSETS changes.
-const CACHE = 'firstindex-v3';
+const CACHE = 'firstindex-v4';
 const SDK_CACHE = 'firstindex-sdk-13.5.1';
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; // Same version as in index.html.
 const ASSETS = ['./', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'apple-touch-icon.png?v=2'];

@@ -247,13 +247,74 @@ th:first-child, td:first-child { text-align: left; }
 .add svg { width: 18px; height: 18px; }
 #send { margin-top: 14px; }
 #glossary { margin-top: 6px; }
+.after, .cols + .card { margin-top: 12px; }
 .toast[popover] { inset: auto; left: 50%; bottom: calc(var(--dock-b) + 84px); margin: 0; border: 0; }
+/* Index funds, with prices kept in Brief */
+.funds { padding-bottom: 20px; }
+.funds a.fund { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 20px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
+.funds > * + * { border-top: 0; }
+.fund b, .fund .sub { display: block; line-height: 1.35; } .fund .sub { font-size: .85rem; }
+.fund .badge { width: 54px; font-weight: 700; font-size: .85rem; }
+.fund > svg { width: 18px; height: 18px; color: var(--muted); }
+.funds .btn { margin: 18px 20px 0; width: calc(100% - 40px); }
+.funds .btn svg { width: 18px; height: 18px; }
+.funds .hint { margin: 12px 20px 0; }
+
+/* ===== vLin Labs wide screens: on a computer the tabs become a side menu and pages use the extra width. The same block is in Cedar, Altar, Deeper, FirstIndex, Brief and Lambfold. Phones and small windows never use it. ===== */
+.rail, .pane { display: none; }
+@media (min-width: 960px) and (min-height: 501px) {
+  body { --rail: 224px; --left: var(--rail); padding-left: var(--left); }
+  .rail { position: fixed; z-index: 20; inset: 0 auto 0 0; width: var(--rail); padding: 26px 14px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; background: var(--bg); border-right: 1px solid var(--line); }
+  .rail .who { display: flex; align-items: center; gap: 12px; padding: 0 8px 22px; font: 700 1.25rem/1.2 var(--serif); letter-spacing: -.01em; }
+  .rail .logo { width: 40px; height: 40px; border-radius: 12px; }
+  .rail a { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 16px; border-radius: 99px; text-decoration: none; color: var(--muted); font-size: 1rem; font-weight: 600; transition: background-color .2s ease; }
+  .rail a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+  .rail .count { position: static; margin-left: auto; }
+  .dock.tabs, .head .brand { display: none; }
+  .dock, .toast { left: calc(50% + var(--left) / 2); }
+  #app { max-width: 1060px; padding: 42px 40px 64px; }
+  #app.read { max-width: 760px; padding-bottom: 130px; }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; align-items: start; }
+  .cols > div > h2:first-child, .cols > div > .headline:first-child, .cols > div > .two:first-child { margin-top: 0; }
+  .rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px 16px; }
+  .rows > * { grid-column: 1 / -1; }
+  .rows > :is(.row, .item) { grid-column: auto; margin-top: 0; }
+  .rows > h2 { margin: 14px 2px 0; }
+  .rows > h2:first-child { margin-top: 0; }
+  .rows > .btn.wide { justify-self: center; width: auto; min-width: 280px; }
+  .chips + .rows { margin-top: 12px; }
+  dialog { inset: 0; margin: auto; width: calc(100% - 80px); max-width: 560px; height: fit-content; max-height: min(760px, 86dvh); border-radius: 28px; }
+  dialog .toast { left: 50%; }
+}
+@media (min-width: 960px) and (min-height: 501px) and (hover: hover) {
+  .rail a:not([aria-current]):hover { background: var(--soft); color: var(--text); }
+  a.row:hover, button.row:hover { background: color-mix(in srgb, var(--card), var(--accent) 5%); }
+}
+/* With more room still, the list stays open beside what you picked from it. */
+@media (min-width: 1200px) and (min-height: 501px) {
+  body.split { --left: calc(var(--rail) + 372px); }
+  .split .pane { display: block; position: fixed; z-index: 15; inset: 0 auto 0 var(--rail); width: 372px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 42px 18px 40px; border-right: 1px solid var(--line); }
+  .pane .rows { display: block; }
+  .pane .rows > .row + .row { margin-top: 10px; }
+  .pane .rows > h2 { margin: 26px 2px 10px; }
+  .pane .row[aria-current] { box-shadow: inset 0 0 0 2px var(--accent); }
+}
+/* ===== end of vLin Labs wide screens ===== */
+@media (min-width: 960px) and (min-height: 501px) {
+  #chart { height: 250px; }
+  #glossary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; align-items: start; overflow: visible; background: none; box-shadow: none; border-radius: 0; }
+  #glossary details { border: 0; background: var(--card); border-radius: 20px; box-shadow: var(--shadow); }
+  #glossary .empty { grid-column: 1 / -1; }
+  .after { margin-top: 0; } .cols + .card { margin-top: 20px; }
+  .toast[popover] { left: calc(50% + var(--left) / 2); bottom: 30px; }
+}
 </style>
 </head>
 <body>
 <main id="app">
 <section id="tab-roadmap">
   <header class="head"><div><h1 id="hello">Hello</h1><p class="sub">One step at a time.</p></div><div class="brand"><img class="logo" src="icons/icon.svg" alt="" width="46" height="46">FirstIndex</div></header>
+  <div class="cols"><div>
   <button class="hero" id="nextStep"><small id="nextLabel"></small><strong id="nextTitle"></strong><span id="nextText"></span><span class="bar"><i id="progressFill"></i></span></button>
   <h2>Your roadmap</h2>
   <div class="card step" data-step="1">
@@ -326,10 +387,21 @@ th:first-child, td:first-child { text-align: left; }
       <button class="btn wide done-btn"></button>
     </div>
   </div>
+  </div><div>
+  <h2>Popular index funds</h2>
+  <div class="card group funds">
+    <a class="fund" href="https://victor-v-lin.github.io/Brief/#stock-VTI" target="_blank" rel="noopener" aria-label="VTI, Total U.S. market. See its price in Brief"><span class="badge">VTI</span><span class="grow"><b>Total U.S. market</b><span class="sub">Nearly every U.S. company, large and small</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L18 6M9 6h9v9"/></svg></a>
+    <a class="fund" href="https://victor-v-lin.github.io/Brief/#stock-VOO" target="_blank" rel="noopener" aria-label="VOO, S&amp;P 500. See its price in Brief"><span class="badge">VOO</span><span class="grow"><b>S&amp;P 500</b><span class="sub">About 500 of the largest U.S. companies</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L18 6M9 6h9v9"/></svg></a>
+    <a class="fund" href="https://victor-v-lin.github.io/Brief/#stock-QQQ" target="_blank" rel="noopener" aria-label="QQQ, Nasdaq-100. See its price in Brief"><span class="badge">QQQ</span><span class="grow"><b>Nasdaq-100</b><span class="sub">100 large Nasdaq companies, mostly tech</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L18 6M9 6h9v9"/></svg></a>
+    <a class="btn" href="https://victor-v-lin.github.io/Brief/#markets" target="_blank" rel="noopener">See prices in Brief <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L18 6M9 6h9v9"/></svg></a>
+    <p class="hint">Brief is our news and markets app. For long-term investing, a look now and then is plenty.</p>
+  </div>
   <p class="fine">Educational only, not financial, tax, or investment advice.</p>
+  </div></div>
 </section>
 <section id="tab-compound" hidden>
   <header class="head"><div><h1>Compound</h1><p class="sub">See how monthly investing can grow</p></div></header>
+  <div class="cols"><div>
   <div class="card group">
     <div class="figure"><span id="heroLabel"></span><strong id="statTotal"></strong></div>
     <div class="two"><div><span>You put in</span><b id="statContrib"></b></div><div><span>Growth</span><b id="statGrowth"></b></div></div>
@@ -338,12 +410,14 @@ th:first-child, td:first-child { text-align: left; }
       <div class="legend"><span>Today</span><span><i class="dot" style="background:var(--accent)"></i>Value &nbsp;<i class="dot" style="background:var(--blue)"></i>Put in</span><span id="chartEnd"></span></div>
     </div>
   </div>
+  </div><div class="after">
   <div class="card">
     <div class="control"><label for="monthly"><span>Monthly</span><span class="val" id="monthlyVal"></span></label><input type="range" id="monthly" min="0" max="10000" step="50" value="500"></div>
     <div class="control"><label for="years"><span>Years</span><span class="val" id="yearsVal"></span></label><input type="range" id="years" min="1" max="50" step="1" value="25"></div>
     <div class="control"><label for="start"><span>Starting amount</span><span class="val" id="startVal"></span></label><input type="range" id="start" min="0" max="100000" step="500" value="5000"></div>
     <div class="control"><label for="rate"><span>Annual return</span><span class="val" id="rateVal"></span></label><input type="range" id="rate" min="1" max="15" step="0.5" value="8"></div>
   </div>
+  </div></div>
   <div class="card group">
     <details><summary>Rule of 72 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="more" id="rule72"></div></details>
     <details><summary>What if you added $10 a day? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="more" id="oppText"></div></details>
@@ -354,6 +428,7 @@ th:first-child, td:first-child { text-align: left; }
 
 <section id="tab-expenses" hidden>
   <header class="head"><div><h1>Budget</h1><p class="sub">Find what’s left to invest each month</p></div></header>
+  <div class="cols"><div>
   <div class="card group">
     <div class="figure"><span id="leftLabel"></span><strong id="expLeft"></strong></div>
     <div class="pad">
@@ -364,12 +439,14 @@ th:first-child, td:first-child { text-align: left; }
     <div class="line"><span>Expenses</span><b id="expTotal"></b></div>
     <div class="line"><span>6-month emergency fund</span><b id="expEF"></b></div>
   </div>
+  </div><div class="after">
   <div class="card group">
     <details id="expDetails"><summary><span>Edit expenses <span class="muted" id="expCount"></span></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div><div id="expList"></div><button class="add" id="addExp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add expense</button></div>
     </details>
   </div>
   <button class="btn primary wide" id="send">Use in Compound</button>
+  </div></div>
 </section>
 
 <section id="tab-glossary" hidden>
@@ -382,7 +459,15 @@ th:first-child, td:first-child { text-align: left; }
 <section id="tab-me" hidden></section>
 </main>
 
-<nav class="dock" aria-label="Main">
+<nav class="dock tabs" aria-label="Main">
+  <a href="#/roadmap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></svg><span>Roadmap</span></a>
+  <a href="#/compound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg><span>Compound</span></a>
+  <a href="#/budget"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13.5" rx="3"/><path d="M3 10.5h18"/></svg><span>Budget</span></a>
+  <a href="#/glossary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-5-2-9-1.5V19c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V4.5c-4-.5-7 0-9 1.5z"/><path d="M12 6v14"/></svg><span>Glossary</span></a>
+  <a href="#/me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Me</span></a>
+</nav>
+<nav class="rail" aria-label="Main">
+  <div class="who"><img class="logo" src="icons/icon.svg" alt="" width="40" height="40">FirstIndex</div>
   <a href="#/roadmap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 5h12l-2 4 2 4H5"/></svg><span>Roadmap</span></a>
   <a href="#/compound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/></svg><span>Compound</span></a>
   <a href="#/budget"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13.5" rx="3"/><path d="M3 10.5h18"/></svg><span>Budget</span></a>
@@ -482,17 +567,20 @@ function showTab(){
   if(shown&&!again)places[shown]=scrollY;
   shown=now;
   $$("main > section").forEach(s=>s.hidden=s.id!=="tab-"+TABS[now]);
-  $$(".dock a").forEach(a=>a.hash==="#/"+now?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  $$(".dock a, .rail a").forEach(a=>a.hash==="#/"+now?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
   if(now==="me"){renderMe();loadFirebase().catch(()=>{})}
   if(!again){const s=$("tab-"+TABS[now]);s.classList.remove("enter");void s.offsetWidth;s.classList.add("enter");window.scrollTo(0,places[now]||0)}
 }
 addEventListener("hashchange",()=>{if($("sheet").open)$("sheet").close();showTab()});
-document.querySelector(".dock").addEventListener("click",e=>{ /* the tab you are on scrolls to the top */
+$$(".dock, .rail").forEach(n=>n.addEventListener("click",e=>{ /* the tab you are on scrolls to the top */
   if(e.target.closest("[aria-current]"))window.scrollTo({top:0,behavior:"smooth"});
-});
+}));
 const tellTime=()=>{$("hello").textContent=greeting()};
 setInterval(tellTime,30000);
 document.addEventListener("visibilitychange",tellTime);
+
+/* On a computer there is room to show the expenses from the start. */
+if(matchMedia("(min-width: 960px) and (min-height: 501px)").matches)$("expDetails").open=true;
 
 /* Roadmap */
 const NEXT=[["Open an account","Pick an account type, then a low-cost brokerage."],["Deposit money","Link your checking account and automate a transfer."],["Buy index funds","One ticker owns many companies."],["Hold and keep buying","Invest a fixed amount on a schedule."]];
@@ -767,7 +855,7 @@ function renderMe(){
   const end=simulate(+$("start").value,+$("monthly").value,+$("rate").value,years)[years].bal;
   const iphone=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone;
   box.innerHTML=`<header class="head"><div><h1>Me</h1><p class="sub">Progress and settings</p></div></header>
-    <div class="stats"><div><b>${Object.values(steps).filter(Boolean).length}/4</b><span>Steps done</span></div><div><b>${short(left)}</b><span>Left a month</span></div><div><b>${short(end)}</b><span>In ${years} year${years===1?"":"s"}</span></div></div>
+    <div class="cols"><div><div class="stats"><div><b>${Object.values(steps).filter(Boolean).length}/4</b><span>Steps done</span></div><div><b>${short(left)}</b><span>Left a month</span></div><div><b>${short(end)}</b><span>In ${years} year${years===1?"":"s"}</span></div></div>
     <h2>Account</h2><section class="card stack" id="account">${accountHtml()}</section>
     <h2>Settings</h2>
     <section class="card">
@@ -775,7 +863,7 @@ function renderMe(){
       <div class="setting"><span>Text size</span>${seg("size",size,[["s","Small"],["m","Medium"],["l","Large"]],"Text size")}</div>
     </section>
     ${iphone?'<h2>Add to your Home Screen</h2><section class="card"><p class="sub">In Safari, tap Share, then Add to Home Screen. FirstIndex opens full screen like an app.</p></section>':""}
-    <h2>Help us improve</h2>
+    </div><div><h2>Help us improve</h2>
     <section class="card stack"><p class="sub">Have ideas to make the app better? Share your feedback and contact us at <a href="mailto:${VLIN_LABS.email}?subject=FirstIndex%20feedback">${VLIN_LABS.email}</a></p><a class="btn wide" href="mailto:${VLIN_LABS.email}?subject=FirstIndex%20feedback">Share feedback</a></section>
     <h2>More from vLin Labs</h2>
     <a class="row" target="_blank" rel="noopener" href="${VLIN_LABS.url}">${appIcon(VLIN_LABS)}<span class="grow"><b>vLin Labs</b><span class="sub">See all our apps</span></span>${icon("out")}</a>
@@ -787,7 +875,7 @@ function renderMe(){
       <p>It never connects to a bank or brokerage. Fund fees can change, so check the fund’s own page before you buy.</p></div></details>
         <section class="card support"><h2>Support FirstIndex</h2><p>FirstIndex is free to use. If it has helped you, a gift of any size helps us keep making it better.</p>
           <a class="btn primary" href="${VLIN_SUPPORT.venmo}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg> Support on Venmo</a><a class="btn" href="${VLIN_SUPPORT.github}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg> GitHub Sponsors</a></section>
-    <p class="foot"><img class="logo" src="icons/icon.svg" alt="" width="26" height="26">FirstIndex by vLin Labs, © 2026</p>`;
+    </div></div><p class="foot"><img class="logo" src="icons/icon.svg" alt="" width="26" height="26">FirstIndex by vLin Labs, © 2026</p>`;
   if(open)box.querySelector("details").open=true;
 }
 /* Puts values on screen as an edit made now, so they also reach the account */

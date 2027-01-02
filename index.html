@@ -249,6 +249,21 @@ th:first-child, td:first-child { text-align: left; }
 #glossary { margin-top: 6px; }
 .after, .cols + .card { margin-top: 12px; }
 .toast[popover] { inset: auto; left: 50%; bottom: calc(var(--dock-b) + 84px); margin: 0; border: 0; }
+/* Before you invest, and When markets drop: both open in the #guide sheet */
+.open-guide { margin-bottom: 12px; }
+.cols + .open-guide { margin-top: 12px; }
+.ask b, .ask .sub { display: block; } .ask .sub { font-size: .9rem; margin-bottom: 10px; }
+.ask .seg { display: flex; } .ask .seg button { flex: 1; min-width: 0; min-height: 44px; padding: 0 6px; }
+#guide .card { box-shadow: none; }
+#guide .card.hero { border-radius: 24px; }
+#guide .hero .btn { margin-top: 14px; background: var(--card); color: var(--accent); }
+.drop { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 8px 20px; text-align: left; font-variant-numeric: tabular-nums; }
+.drop .sub { flex: 1; }
+.drop[aria-pressed="true"] { background: var(--accent-soft); }
+.drop[aria-pressed="true"] .sub { color: var(--text); }
+.drop:active { transform: none; }
+.drop:focus-visible { outline-offset: -3px; }
+#guide .calm { background: var(--accent-soft); }
 /* Index funds, with prices kept in Brief */
 .funds { padding-bottom: 20px; }
 .funds a.fund { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 20px; color: inherit; text-decoration: none; border-bottom: 1px solid var(--line); }
@@ -317,6 +332,7 @@ th:first-child, td:first-child { text-align: left; }
   <div class="cols"><div>
   <button class="hero" id="nextStep"><small id="nextLabel"></small><strong id="nextTitle"></strong><span id="nextText"></span><span class="bar"><i id="progressFill"></i></span></button>
   <h2>Your roadmap</h2>
+  <button class="row open-guide" data-guide="ready"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l2 2 3-4M4 16l2 2 3-4M13 7h7M13 16h7"/></svg></span><span class="grow"><b>Before you invest</b><span class="sub" id="readyLine"></span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <div class="card step" data-step="1">
     <div class="step-head">
       <button class="check" aria-label="Mark step 1 done"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span></button>
@@ -384,6 +400,7 @@ th:first-child, td:first-child { text-align: left; }
     <div class="step-body">
       <p>Invest a fixed amount on a schedule. You buy more shares when prices dip and fewer when they're high.</p>
       <p><b>Manifesto:</b> I invest consistently, keep fees low, ignore daily noise, and let compounding work over decades.</p>
+      <button class="btn wide" data-guide="drops" style="background:var(--accent-soft);color:var(--accent);margin-bottom:10px">See what market drops look like</button>
       <button class="btn wide done-btn"></button>
     </div>
   </div>
@@ -418,6 +435,7 @@ th:first-child, td:first-child { text-align: left; }
     <div class="control"><label for="rate"><span>Annual return</span><span class="val" id="rateVal"></span></label><input type="range" id="rate" min="1" max="15" step="0.5" value="8"></div>
   </div>
   </div></div>
+  <button class="row open-guide" data-guide="drops"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l5 6 4-3 7 9"/><path d="M15 18h5v-5"/></svg></span><span class="grow"><b>When markets drop</b><span class="sub">See it before you feel it</span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <div class="card group">
     <details><summary>Rule of 72 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="more" id="rule72"></div></details>
     <details><summary>What if you added $10 a day? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="more" id="oppText"></div></details>
@@ -475,6 +493,7 @@ th:first-child, td:first-child { text-align: left; }
   <a href="#/me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span>Me</span></a>
 </nav>
 <dialog id="sheet" aria-labelledby="sheetTitle"></dialog>
+<dialog id="guide" aria-labelledby="guideTitle"></dialog>
 <input id="importFile" type="file" accept="application/json,.json" hidden>
 <div id="toast" class="toast" role="status" popover="manual" hidden></div>
 
@@ -522,16 +541,18 @@ const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
 /* Saved values. Each synced one carries the time it was last edited (0 = never),
    so the newest edit wins when devices disagree. Theme stays per device. */
-const SYNC=["steps","acct","mix","expenses","income"];
+const SYNC=["steps","acct","mix","expenses","income","ready"];
 const num=(v,max)=>Math.min(max,Math.max(0,Number(v)||0));
+const CHECKS={match:["Yes","Not yet","No match"],debt:["Yes","No"],fund:["Yes","Not yet"]};
 const CLEAN={
+  ready:v=>v&&typeof v==="object"?Object.fromEntries(Object.keys(CHECKS).filter(k=>CHECKS[k].includes(v[k])).map(k=>[k,v[k]])):undefined,
   steps:v=>v&&typeof v==="object"?Object.fromEntries([1,2,3,4].map(i=>[i,!!v[i]])):undefined,
   acct:v=>v==="roth"||v==="taxable"?v:undefined,
   mix:v=>typeof v==="number"?Math.round(num(v,100)):undefined,
   income:v=>typeof v==="string"||typeof v==="number"?String(v).slice(0,20):undefined,
   expenses:v=>Array.isArray(v)?v.filter(e=>e&&typeof e==="object").slice(0,300).map(e=>({name:String(e.name??"").slice(0,200),amount:e.amount===""||e.amount==null?"":num(e.amount,1e12),type:e.type==="wants"?"wants":"needs"})):undefined
 };
-const DEFAULTS={steps:{1:false,2:false,3:false,4:false},acct:"roth",mix:70,income:"5500",expenses:[
+const DEFAULTS={ready:{},steps:{1:false,2:false,3:false,4:false},acct:"roth",mix:70,income:"5500",expenses:[
   {name:"Rent / Housing",amount:1800,type:"needs"},{name:"Groceries",amount:450,type:"needs"},
   {name:"Utilities & Internet",amount:180,type:"needs"},{name:"Transportation",amount:250,type:"needs"},
   {name:"Dining & Fun",amount:350,type:"wants"},{name:"Subscriptions",amount:70,type:"wants"}]};
@@ -547,7 +568,7 @@ const local=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
 /* The old switch only knew light and dark, and saved dark for everyone, so only a saved light was a choice. */
-let theme=local("fi_look",local("fi_theme","")==="light"?"light":"auto"), size=local("fi_size","m"), cat="All", steps, expenses;
+let theme=local("fi_look",local("fi_theme","")==="light"?"light":"auto"), size=local("fi_size","m"), cat="All", steps, expenses, ready={};
 
 const darkQuery=matchMedia("(prefers-color-scheme: dark)");
 function applyLook(){
@@ -571,7 +592,7 @@ function showTab(){
   if(now==="me"){renderMe();loadFirebase().catch(()=>{})}
   if(!again){const s=$("tab-"+TABS[now]);s.classList.remove("enter");void s.offsetWidth;s.classList.add("enter");window.scrollTo(0,places[now]||0)}
 }
-addEventListener("hashchange",()=>{if($("sheet").open)$("sheet").close();showTab()});
+addEventListener("hashchange",()=>{["sheet","guide"].forEach(i=>{if($(i).open)$(i).close()});showTab()});
 $$(".dock, .rail").forEach(n=>n.addEventListener("click",e=>{ /* the tab you are on scrolls to the top */
   if(e.target.closest("[aria-current]"))window.scrollTo({top:0,behavior:"smooth"});
 }));
@@ -607,7 +628,7 @@ function openStep(el){
     s.querySelector(".toggle").setAttribute("aria-expanded",on);
   });
 }
-function setDone(el,v){steps[el.dataset.step]=v;save("fi_steps",steps);renderSteps()}
+function setDone(el,v){steps[el.dataset.step]=v;save("fi_steps",steps);renderSteps();paintReady()}
 $$(".step").forEach(el=>{
   el.querySelector(".toggle").onclick=()=>openStep(el.classList.contains("open")?null:el);
   el.querySelector(".check").onclick=()=>setDone(el,!steps[el.dataset.step]);
@@ -721,10 +742,60 @@ $("pills").onclick=ev=>{
 };
 $("search").oninput=renderGlossary;
 
+/* ---------- Guide sheets ---------- */
+const ASK=[["match","Getting your full 401(k) match?","Free money from your employer"],["debt","Any credit card debt?","Or other loans at a high rate"],["fund","Have an emergency fund?","Cash for a surprise bill or lost job"]];
+/* The first thing that applies, in the order most guides teach. Nothing until all three are answered. */
+function readyResult(){
+  if(ASK.some(([k])=>!ready[k]))return null;
+  if(ready.match==="Not yet")return ["COMMON FIRST STEP","Look into the match","Ask HR how much to put in to get all of it."];
+  if(ready.debt==="Yes")return ["COMMON FIRST STEP","Pay down high-rate debt","Card interest often costs more than stocks tend to earn."];
+  if(ready.fund==="Not yet")return ["COMMON FIRST STEP","Build a cushion","See your 6-month number in Budget.","budget","Open Budget"];
+  return steps[1]?["ALL SET","You’ve covered the basics","Carry on with your roadmap."]:["READY","Open an account","You’re ready for step 1 of the roadmap.","step1","Go to step 1"];
+}
+/* Updates in place, so the button just tapped keeps its focus */
+function paintReady(){
+  const r=readyResult();
+  $("readyLine").textContent=r?r[1]:Object.keys(ready).length?"Finish the three questions":"Three quick questions";
+  if(!$("readyOut"))return;
+  $$("#guide [data-ask]").forEach(b=>b.setAttribute("aria-pressed",ready[b.dataset.ask]===b.dataset.value));
+  const html=r?`<div class="card hero"><small>${r[0]}</small><strong>${r[1]}</strong><span>${r[2]}</span>${r[3]?`<button class="btn wide" data-go="${r[3]}">${r[4]}</button>`:""}</div>`:'<p class="hint">Answer all three to see a common first step.</p>';
+  if($("readyOut").innerHTML!==html)$("readyOut").innerHTML=html;
+}
+/* S&P 500 closing prices without dividends: fall from high to low, then time from the old high until it was passed again */
+const DROPS=[["2000","Dot-com crash",49,"About 7 years"],["2007","Financial crisis",57,"About 5½ years"],["2020","Covid",34,"About 6 months"],["2022","Inflation and rates",25,"About 2 years"]];
+let drop=2;
+function paintDrop(){
+  $("dropVal").textContent=fmt(20000*(1-DROPS[drop][2]/100));$("dropTime").textContent=DROPS[drop][3];
+  $$("#guide .drop").forEach((b,i)=>b.setAttribute("aria-pressed",i===drop));
+}
+const GUIDES={
+  ready:{h:"Before you invest",paint:paintReady,body:()=>ASK.map(([k,t,p])=>`<section class="card ask"><b id="ask-${k}">${t}</b><span class="sub">${p}</span><div class="seg" role="group" aria-labelledby="ask-${k}">${CHECKS[k].map(v=>`<button data-ask="${k}" data-value="${v}">${v}</button>`).join("")}</div></section>`).join("")+'<div class="after" id="readyOut" role="status"></div><p class="fine">A common order, not personal advice.</p>'},
+  drops:{h:"When markets drop",paint:paintDrop,body:()=>{const m=+$("monthly").value;return `<section class="card group"><div class="figure" role="status"><span>$20,000 would have shown</span><strong id="dropVal"></strong></div><div class="line"><span>Back to its old high</span><b id="dropTime"></b></div></section>
+    <section class="card group">${DROPS.map((d,i)=>`<button class="drop" data-drop="${i}"><b>${d[0]}</b><span class="sub">${d[1]}</span><b>−${d[2]}%</b></button>`).join("")}</section>
+    ${m?`<section class="card calm"><b>Your plan can stay the same</b><p class="sub" style="color:var(--text)">${fmt(m)} a month buys more shares when prices are low.</p></section>`:""}
+    <p class="fine">S&amp;P 500 prices, high to low, without dividends. Past recoveries don’t promise future ones.</p>`}}
+};
+document.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-guide]"); if(!b)return;
+  const g=GUIDES[b.dataset.guide];
+  $("guide").innerHTML=`<div class="sheethead"><h2 id="guideTitle" tabindex="-1" autofocus>${g.h}</h2><button class="round" data-close aria-label="Close">${icon("close")}</button></div><div class="sheetbody">${g.body()}</div>`;
+  g.paint();$("guide").showModal();
+});
+$("guide").addEventListener("click",ev=>{
+  const b=ev.target.closest("button"), d=b?.dataset;
+  if(ev.target===$("guide")||(b&&"close" in d)){$("guide").close();return}
+  if(!b)return;
+  if(d.ask){ready={...ready,[d.ask]:d.value};save("fi_ready",ready);paintReady();if(readyResult())$("readyOut").scrollIntoView({block:"nearest",behavior:"smooth"})}
+  else if(d.drop){drop=+d.drop;paintDrop()}
+  else if(d.go==="budget"){$("guide").close();location.hash="/budget"}
+  else if(d.go==="step1"){$("guide").close();const el=document.querySelector('.step[data-step="1"]');openStep(el);el.scrollIntoView({block:"center",behavior:"smooth"})}
+});
+
 /* Put a set of values on screen without counting them as edits */
 function show(v){
   const was=quiet; quiet=true;
   if("steps" in v){steps=v.steps;save("fi_steps",steps);renderSteps()}
+  if("ready" in v){ready=v.ready;save("fi_ready",ready);paintReady()}
   if("acct" in v)setAcct(v.acct);
   if("mix" in v){$("mix").value=v.mix;renderMix();save("fi_mix",v.mix)}
   if("income" in v)$("income").value=v.income;

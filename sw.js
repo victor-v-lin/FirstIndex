@@ -1,8 +1,8 @@
 // Raise this whenever a file in ASSETS changes.
-const CACHE = 'firstindex-v8';
+const CACHE = 'firstindex-v9';
 const SDK_CACHE = 'firstindex-sdk-13.5.1';
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; // Same version as in index.html.
-const ASSETS = ['./', 'lock.js?v=2', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'apple-touch-icon.png?v=2'];
+const ASSETS = ['./', 'lock.js?v=3', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'apple-touch-icon.png?v=2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

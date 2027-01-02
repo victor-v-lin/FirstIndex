@@ -18,8 +18,8 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function confirmed() { return signedIn() && request.auth.token.email_verified == true; }
     function myEmail() { return request.auth.token.email.lower(); }
-    // Words are locked on people's own devices before they get here (lock.js in each app). Readable words are refused.
-    function locked(v, most) { return v is string && v.size() <= most && v.matches('v1[.][A-Za-z0-9_-]+'); }
+    // Some words are encrypted on people's devices before they get here (lock.js in each app), which makes them longer.
+    function words(v, most) { return v is string && v.size() <= most; }
     function pairOf(a, b) { return a < b ? a + '__' + b : b + '__' + a; }
     function prayWith(other) { return confirmed() && exists(/databases/$(database)/documents/friendships/$(pairOf(me(), other))); }
 
@@ -72,9 +72,9 @@ service cloud.firestore {
           && now().get('updates', []) is list && now().get('updates', []).size() <= 200
           && now().get('verse', '') is string && now().get('verse', '').size() <= 40
           && now().get('date', '') is string && now().get('date', '').size() <= 10
-          && now().get('time', '') is string && now().get('time', '').size() <= 5;
+          && now().get('time', '') is string && now().get('time', '').size() <= 5
+          && words(now().get('e', ''), 60000);
       }
-      function shutPrayer() { return locked(now().get('e', ''), 60000) && now().title == 'Locked' && now().get('details', '') == '' && !now().keys().hasAny(['category', 'updates', 'verse', 'date', 'time', 'urgent']); }
       // A friend's Amen moves the count by one.
       function amen() {
         return changed().hasOnly(['amenCount'])
@@ -90,14 +90,14 @@ service cloud.firestore {
           && after.size() <= before.size() + 1 && after.size() >= before.size() - 1
           && gone.size() <= 1 && added.size() <= 1
           && (gone.size() == 0 || gone[0].get('authorUid', '') == me())
-          && (added.size() == 0 || (added[0].get('authorUid', '') == me() && locked(added[0].text, 8000) && !('verse' in added[0])));
+          && (added.size() == 0 || (added[0].get('authorUid', '') == me() && words(added[0].text, 8000)));
       }
 
       allow read: if signedIn() && (resource.data.authorUid == me() || prayWith(resource.data.authorUid));
       // Not always empty: a prayer first shared with a group keeps its Amens and encouragements when it opens up to all friends.
-      allow create: if signedIn() && goodPrayer() && shutPrayer() && now().amenCount is int && now().amenCount >= 0
+      allow create: if signedIn() && goodPrayer() && now().amenCount is int && now().amenCount >= 0
         && now().comments is list && now().comments.size() <= 500;
-      allow update: if signedIn() && ((was().authorUid == me() && goodPrayer() && (shutPrayer() || changed().hasOnly(['amenCount', 'to'])))
+      allow update: if signedIn() && ((was().authorUid == me() && goodPrayer())
         || (prayWith(was().authorUid) && (amen() || encouraging())));
       allow delete: if signedIn() && resource.data.authorUid == me();
     }
@@ -117,9 +117,9 @@ service cloud.firestore {
           && now().get('date', '') is string && now().get('date', '').size() <= 10
           && now().get('time', '') is string && now().get('time', '').size() <= 5
           && now().circle is string && now().circle.size() > 0 && now().circle.size() <= 60
-          && now().to is list && now().to.size() <= 200;
+          && now().to is list && now().to.size() <= 200
+          && words(now().get('e', ''), 60000);
       }
-      function shutPrayer() { return locked(now().get('e', ''), 60000) && now().title == 'Locked' && now().get('details', '') == '' && !now().keys().hasAny(['category', 'updates', 'verse', 'date', 'time', 'urgent']); }
       // A friend's Amen moves the count by one.
       function amen() {
         return changed().hasOnly(['amenCount'])
@@ -135,13 +135,13 @@ service cloud.firestore {
           && after.size() <= before.size() + 1 && after.size() >= before.size() - 1
           && gone.size() <= 1 && added.size() <= 1
           && (gone.size() == 0 || gone[0].get('authorUid', '') == me())
-          && (added.size() == 0 || (added[0].get('authorUid', '') == me() && locked(added[0].text, 8000) && !('verse' in added[0])));
+          && (added.size() == 0 || (added[0].get('authorUid', '') == me() && words(added[0].text, 8000)));
       }
 
       allow read: if signedIn() && (resource.data.authorUid == me() || (confirmed() && me() in resource.data.to));
-      allow create: if signedIn() && goodPrayer() && shutPrayer() && now().amenCount is int && now().amenCount >= 0
+      allow create: if signedIn() && goodPrayer() && now().amenCount is int && now().amenCount >= 0
         && now().comments is list && now().comments.size() <= 500;
-      allow update: if signedIn() && ((was().authorUid == me() && goodPrayer() && (shutPrayer() || changed().hasOnly(['amenCount', 'to'])))
+      allow update: if signedIn() && ((was().authorUid == me() && goodPrayer())
         || (me() in was().to && prayWith(was().authorUid) && (amen() || encouraging())));
       allow delete: if signedIn() && resource.data.authorUid == me();
     }
@@ -153,8 +153,8 @@ service cloud.firestore {
         return request.resource.data.keys().hasOnly(['owner', 'name', 'title', 'details', 'ends'])
           && request.resource.data.owner == me()
           && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
-          && request.resource.data.name == 'A friend' && request.resource.data.title == 'Locked'
-          && locked(request.resource.data.details, 60000)
+          && words(request.resource.data.name, 60) && words(request.resource.data.title, 200)
+          && words(request.resource.data.details, 60000)
           && request.resource.data.ends is timestamp;
       }
       allow list: if signedIn() && resource.data.owner == me();
@@ -170,7 +170,7 @@ service cloud.firestore {
         allow read: if signedIn() && parent().owner == me();
         allow create: if place.matches('[0-9]{1,3}') && int(place) < 500
           && request.resource.data.keys().hasOnly(['name', 'at'])
-          && locked(request.resource.data.name, 400)
+          && words(request.resource.data.name, 400)
           && request.resource.data.at == request.time
           && parent().ends > request.time;
         allow delete: if signedIn() && parent().owner == me();
@@ -195,7 +195,8 @@ service cloud.firestore {
       // A message can answer another one (by its id) or carry a plan.
       function goodPlan(p) {
         return p.keys().hasOnly(['what', 'at', 'where']) && p.at is timestamp
-          && p.what == 'Plan' && p.where == ''; // What and where are locked inside the message.
+          && p.what is string && p.what.size() > 0 && p.what.size() <= 80
+          && p.where is string && p.where.size() <= 120;
       }
       function goodExtras(m) {
         return (!('reply' in m) || (m.reply is string && m.reply.size() > 0 && m.reply.size() <= 40))
@@ -250,7 +251,7 @@ service cloud.firestore {
         }
         function talking() {
           return was().state == 'on' && changed().hasOnly(['last', 'seen'])
-            && (!changed().hasAny(['last']) || (now().last.from == uid() && now().last.text == ''))
+            && (!changed().hasAny(['last']) || (now().last.from == uid() && now().last.text.size() <= 200))
             && now().get('seen', {}).diff(was().get('seen', {})).affectedKeys().hasOnly([uid()]);
         }
 
@@ -269,8 +270,8 @@ service cloud.firestore {
           function pair() { return get(/databases/$(database)/documents/apps/say/chats/$(chat)).data; }
           function friends() { return verified() && uid() in pair().members && pair().state == 'on'; }
           function goodText() {
-            return request.resource.data.text is string && request.resource.data.text.size() <= 12000
-              && request.resource.data.text.matches('v1[.][A-Za-z0-9_-]+'); // Locked on the writer's device. Readable words are refused.
+            return request.resource.data.text is string // Longer when encrypted on the writer's device.
+              && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 12000;
           }
           function touched() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
@@ -318,7 +319,7 @@ service cloud.firestore {
         function renaming() { return changed().hasOnly(['name']) && goodName(); }
         function talking() {
           return changed().hasOnly(['last', 'seen'])
-            && (!changed().hasAny(['last']) || (now().last.from == uid() && now().last.text == ''))
+            && (!changed().hasAny(['last']) || (now().last.from == uid() && now().last.text.size() <= 200))
             && now().get('seen', {}).diff(was().get('seen', {})).affectedKeys().hasOnly([uid()]);
         }
 
@@ -334,8 +335,8 @@ service cloud.firestore {
             return verified() && uid() in get(/databases/$(database)/documents/apps/say/groups/$(group)).data.members;
           }
           function goodText() {
-            return request.resource.data.text is string && request.resource.data.text.size() <= 12000
-              && request.resource.data.text.matches('v1[.][A-Za-z0-9_-]+'); // Locked on the writer's device. Readable words are refused.
+            return request.resource.data.text is string // Longer when encrypted on the writer's device.
+              && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 12000;
           }
           function touched() { return request.resource.data.diff(resource.data).affectedKeys(); }
 

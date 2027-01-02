@@ -497,7 +497,7 @@ th:first-child, td:first-child { text-align: left; }
 <input id="importFile" type="file" accept="application/json,.json" hidden>
 <div id="toast" class="toast" role="status" popover="manual" hidden></div>
 
-<script src="lock.js?v=1" data-app="firstindex"></script>
+<script src="lock.js?v=2" data-app="firstindex"></script>
 <script>
     const GLOSSARY = [
       { cat: "Basics", term: "Index Fund / ETF", def: "A single basket that holds hundreds or thousands of stocks (like VOO, VTI, QQQ, VGT, or IGM) so you don't have to pick individual winners." },
@@ -937,7 +937,7 @@ function accountHtml(){
 }
 let shownFor=null; /* right after signing in, show the account from the top */
 const paintAccount=()=>{const a=$("account");if(a){if(user&&shownFor!==user.uid&&tab()==="me")window.scrollTo(0,0);shownFor=user?.uid;a.innerHTML=accountHtml();$("dataText").textContent=dataText()}};
-const dataText=()=>user?"Your roadmap and budget are locked on this device before they’re saved to your account, so only you can read them. Signing out clears them from this device.":"Your roadmap and budget stay on this device. Sign in to keep them in your account, or back them up so you don’t lose them.";
+const dataText=()=>user?"Your roadmap and budget are encrypted on this device, then saved to your account. They follow you to any device where you sign in. Signing out clears them from this device.":"Your roadmap and budget stay on this device. Sign in to keep them in your account, or back them up so you don’t lose them.";
 const seg=(act,value,options,label)=>`<span class="seg" role="group" aria-label="${label}">${options.map(([v,t])=>`<button data-act="${act}" data-value="${v}" aria-pressed="${v===value}">${t}</button>`).join("")}</span>`;
 const short=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:Math.abs(n)>=1e5?0:1}).format(n);
 function renderMe(){

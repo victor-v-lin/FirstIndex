@@ -1,8 +1,8 @@
 // Raise this whenever a file in ASSETS changes.
-const CACHE = 'firstindex-v6';
+const CACHE = 'firstindex-v7';
 const SDK_CACHE = 'firstindex-sdk-13.5.1';
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; // Same version as in index.html.
-const ASSETS = ['./', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'apple-touch-icon.png?v=2'];
+const ASSETS = ['./', 'lock.js?v=1', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'apple-touch-icon.png?v=2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -33,6 +33,7 @@ async function page(request) {
 }
 
 self.addEventListener('fetch', e => {
+  if (new URL(e.request.url).pathname.endsWith('/privacy.html')) return; // A page of its own, always read fresh.
   if (e.request.method !== 'GET') return;
   // Keeping the Firebase code lets a signed-in person open the app offline.
   if (e.request.url.startsWith(SDK)) { e.respondWith(cacheFirst(SDK_CACHE, e.request)); return; }

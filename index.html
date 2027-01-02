@@ -497,6 +497,7 @@ th:first-child, td:first-child { text-align: left; }
 <input id="importFile" type="file" accept="application/json,.json" hidden>
 <div id="toast" class="toast" role="status" popover="manual" hidden></div>
 
+<script src="lock.js?v=1" data-app="firstindex"></script>
 <script>
     const GLOSSARY = [
       { cat: "Basics", term: "Index Fund / ETF", def: "A single basket that holds hundreds or thousands of stocks (like VOO, VTI, QQQ, VGT, or IGM) so you don't have to pick individual winners." },
@@ -830,19 +831,32 @@ function loadFirebase(){
 }
 function onUser(u){
   if(u&&user&&u.uid===user.uid)return;
+  VLock.user(u&&{ uid:u.uid,email:u.email || '',name:u.displayName || '',verified:u.emailVerified,token:() => u.getIdToken() });
   if(!u&&!user){paintAccount();return}
   stop?.();stop=null;clearTimeout(pushT);
   user=u;cloud=clash=held=null;pushing=false;failed="";
-  if(u)listen();
+  if(u&&VLock.isOpen)listen();
   if($("sheet").open)$("sheet").close();
   paintAccount();
+}
+VLock.onchange=()=>{if(user&&VLock.isOpen)listen();else{stop?.();stop=null;cloud=null}paintAccount()};
+VLock.onleave=()=>{stop?.();stop=null;clearTimeout(pushT);cloud=user=null};
+/* What the account holds: {v,kid,e,at}, with the plan locked in e. Anything beside it came from an older version and is locked on sight. */
+let bare=false;
+const readable=d=>SYNC.some(k=>k in d);
+async function openPlan(d){
+  const plan=d.e?await VLock.unpack("firstindex",d)||{}:{}, u={...plan.u};
+  SYNC.forEach(k=>{if(k in d&&(d.u?.[k]||0)>=(u[k]||0)){plan[k]=d[k];u[k]=d.u?.[k]||1}});
+  return {...plan,u};
 }
 const ref=()=>fb.f.doc(fb.db,"apps","firstindex","users",user.uid);
 function listen(){
   const me=user.uid; stop?.(); failed="";
-  stop=fb.f.onSnapshot(ref(),{includeMetadataChanges:true},snap=>{
+  let turn=0;
+  stop=fb.f.onSnapshot(ref(),{includeMetadataChanges:true},async snap=>{
     if(user?.uid!==me||snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;
-    merge(snap.data()||{});
+    const n=++turn, d=snap.data()||{};
+    try{const plan=await openPlan(d);if(n!==turn||user?.uid!==me||!VLock.isOpen)return;bare=readable(d);merge(plan)}catch(e){if(user?.uid===me)fail(e)}
   },e=>{if(user?.uid===me){stop=null;cloud=null;fail(e)}});
 }
 function fail(e){console.warn("FirstIndex sync:",e.code||e);failed=e.code||"error";paintSync()}
@@ -885,22 +899,28 @@ function queuePush(){if(!user)return;clearTimeout(pushT);pushT=setTimeout(push,8
 async function push(){
   clearTimeout(pushT);
   if(!user||!cloud||pushing)return paintSync();
-  const keys=unsent(); if(!keys.length)return paintSync();
-  const me=user.uid, out={u:{},at:fb.f.serverTimestamp()};
+  const keys=unsent(); if(!keys.length&&!bare)return paintSync();
+  const me=user.uid, out={u:{}};
   keys.forEach(k=>{out[k]=JSON.parse(vals[k]);out.u[k]=stamps[k]});
   pushing=true;failed="";paintSync();
   try{
-    await fb.f.setDoc(ref(),out,{merge:true});
+    await fb.f.runTransaction(fb.db,async t=>{
+      const plan=await openPlan((await t.get(ref())).data()||{});
+      keys.forEach(k=>{if(out.u[k]>=(plan.u[k]||0)){plan[k]=out[k];plan.u[k]=out.u[k]}});
+      t.set(ref(),{...await VLock.pack("firstindex",plan,fb.f.Bytes),at:fb.f.serverTimestamp()});
+    });
+    bare=false;
     if(user?.uid!==me)return;
     keys.forEach(k=>{if(cloud)cloud[k]=Math.max(cloud[k]||0,out.u[k])});
     pushing=false;push();
   }catch(e){if(user?.uid===me){pushing=false;fail(e)}}
 }
 function syncLine(){
+  if(VLock.status())return `<span class="sub">${VLock.status()}</span>`;
   if(!navigator.onLine)return '<span class="sub">Offline. Changes are saved here and will sync later.</span>';
   if(failed)return '<span class="sub">Sync isn’t working right now. Your changes are safe on this device.</span>';
   if(clash)return '<span class="sub">Choose which plan to keep.</span>';
-  return !cloud||pushing||unsent().length?'<span class="sub">Syncing…</span>':`<span class="ready">${icon("check")} Synced to your account</span>`;
+  return !cloud||pushing||unsent().length?'<span class="sub">Syncing…</span>':`<span class="ready">${icon("check")} ${VLock.done()}</span>`;
 }
 function paintSync(){const s=$("syncLine");if(s){const h=syncLine();if(s.innerHTML!==h)s.innerHTML=h}}
 
@@ -910,14 +930,14 @@ document.addEventListener("error",e=>{if(e.target.closest?.(".avatar"))e.target.
 function accountHtml(){
   if(user)return `<div class="author">${avatar(user.displayName||user.email,user.photoURL)}<span><b class="clip">${esc(user.displayName||user.email)}</b>${user.displayName?`<span class="sub clip">${esc(user.email)}</span>`:""}</span></div>
     <p id="syncLine" role="status">${syncLine()}</p>
-    ${clash?'<button class="btn primary wide" data-act="clash">Choose a plan</button>':""}<button class="btn wide" data-act="out">Sign out</button>`;
+    ${clash?'<button class="btn primary wide" data-act="clash">Choose a plan</button>':""}${VLock.html()}<button class="btn wide" data-act="out">Sign out</button>${VLock.removeHtml()}`;
   if(fbState==="offline")return '<p class="sub">Connect to the internet to sign in.</p><button class="btn wide" data-act="retry">Try again</button>';
   if(fbState!=="ready")return '<p class="sub">Checking your account…</p>';
   return '<p class="sub">Keeps your roadmap and budget on all your devices. The same account works in the other vLin Labs apps.</p><button class="btn primary wide" data-act="signin">Sign in or create account</button>';
 }
 let shownFor=null; /* right after signing in, show the account from the top */
 const paintAccount=()=>{const a=$("account");if(a){if(user&&shownFor!==user.uid&&tab()==="me")window.scrollTo(0,0);shownFor=user?.uid;a.innerHTML=accountHtml();$("dataText").textContent=dataText()}};
-const dataText=()=>user?"Your roadmap and budget are saved to your account and follow you to any device where you sign in. Signing out clears them from this device.":"Your roadmap and budget stay on this device. Sign in to keep them in your account, or back them up so you don’t lose them.";
+const dataText=()=>user?"Your roadmap and budget are locked on this device before they’re saved to your account, so only you can read them. Signing out clears them from this device.":"Your roadmap and budget stay on this device. Sign in to keep them in your account, or back them up so you don’t lose them.";
 const seg=(act,value,options,label)=>`<span class="seg" role="group" aria-label="${label}">${options.map(([v,t])=>`<button data-act="${act}" data-value="${v}" aria-pressed="${v===value}">${t}</button>`).join("")}</span>`;
 const short=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",notation:"compact",maximumFractionDigits:Math.abs(n)>=1e5?0:1}).format(n);
 function renderMe(){
@@ -940,7 +960,7 @@ function renderMe(){
     <a class="row" target="_blank" rel="noopener" href="${VLIN_LABS.url}">${appIcon(VLIN_LABS)}<span class="grow"><b>vLin Labs</b><span class="sub">See all our apps</span></span>${icon("out")}</a>
     <h2>Your data</h2>
     <section class="card stack"><p class="sub" id="dataText">${dataText()}</p>
-      <button class="btn wide" data-act="export">Save a backup</button><button class="btn wide" data-act="import">Restore a backup</button><button class="btn danger wide" data-act="reset">Erase progress and budget</button></section>
+      <button class="btn wide" data-act="export">Save a backup</button><button class="btn wide" data-act="import">Restore a backup</button>${VLock.privacyHtml()}<button class="btn danger wide" data-act="reset">Erase progress and budget</button></section>
     <details class="card about"><summary>About FirstIndex ${icon("chev")}</summary><div class="more stack">
       <p>FirstIndex teaches the basics of index investing. It is educational only, not financial, tax, or investment advice. Past performance does not guarantee future results.</p>
       <p>It never connects to a bank or brokerage. Fund fees can change, so check the fund’s own page before you buy.</p></div></details>
@@ -1034,6 +1054,7 @@ function renderSheet(){
     ${mode==="reset"?"":`<label class="field">Password<input id="password" name="password" type="password" required ${mode==="up"?'minlength="6" autocomplete="new-password"':'autocomplete="current-password"'}></label>`}
     <p class="error" id="authErr" role="alert" hidden></p>
     <button class="btn primary wide" id="authGo">${f.b}</button></form>
+    <p class="sub" style="text-align:center;margin-top:14px"><a href="privacy.html">Privacy policy</a></p>
     <div class="swaps"><button class="link" data-mode="${f.alt[0]}">${f.alt[1]}</button>${mode==="in"?'<button class="link" data-mode="reset">Forgot password?</button>':""}</div>`);
 }
 $("sheet").addEventListener("submit",async ev=>{
@@ -1069,7 +1090,7 @@ async function signOut(b){
   b.disabled=true;push();
   for(let i=0;i<25&&unsent().length&&!failed&&navigator.onLine;i++)await new Promise(r=>setTimeout(r,100));
   b.disabled=false;
-  if(unsent().length&&!confirm("Some changes haven't synced yet. Signing out now will lose them. Sign out anyway?"))return;
+  if(!await VLock.leave(unsent().length?"Some changes haven’t synced yet. Signing out now will lose them.":""))return;
   try{await fb.u.signOut(fb.auth)}catch(e){return toast("Couldn't sign out. Try again.")}
   owner=null;stamps={};store("fi_stamps",stamps);show(structuredClone(DEFAULTS));
   try{localStorage.removeItem("fi_owner")}catch(e){}
